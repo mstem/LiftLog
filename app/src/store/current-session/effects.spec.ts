@@ -1,4 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
+import { REHAB_GROUP } from '@/models/injury/rehab';
 import {
   broadcastWorkoutEvent,
   initializeCurrentSessionStateSlice,
@@ -410,6 +411,39 @@ describe('current-session effects', () => {
       const testBed = await finish(renamed);
 
       testBed.getDispatchedAction(setCurrentPlanDiff);
+    });
+
+    it('never offers the injury Rehab lifts to the plan', async () => {
+      const withRehab = new SessionBlueprint(
+        'Push',
+        [
+          bench(3, 10),
+          bench(3, 15).with({ name: 'Supine punch', group: REHAB_GROUP }),
+        ],
+        '',
+      );
+
+      const testBed = await finish(withRehab);
+
+      testBed.expectNotDispatched(setCurrentPlanDiff);
+    });
+
+    it('leaves Rehab lifts out of a new workout offered to the plan', async () => {
+      const newWorkout = new SessionBlueprint(
+        'Pull',
+        [
+          bench(3, 10).with({ name: 'Row' }),
+          bench(3, 15).with({ name: 'Supine punch', group: REHAB_GROUP }),
+        ],
+        '',
+      );
+
+      const testBed = await finish(newWorkout);
+
+      const planDiff = testBed.getDispatchedAction(setCurrentPlanDiff).payload;
+      expect(planDiff?.diff.newSession.exercises.map((x) => x.name)).toEqual([
+        'Row',
+      ]);
     });
 
     it('offers the other changes without the rep change', async () => {
