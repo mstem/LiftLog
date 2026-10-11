@@ -62,6 +62,10 @@ export interface RecordedSetJSON {
    */
   repsCompleted: number;
   completionDateTime: OffsetDateTimeJSON;
+  /**
+   * @asType integer
+   */
+  pain?: number | undefined;
 }
 
 export interface PotentialSetJSON {

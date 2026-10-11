@@ -241,18 +241,46 @@ export class RecordedWeightedExercise {
       (x) => x.set && x.set.repsCompleted >= this.blueprint.repsPerSet,
     );
   }
+
+  withSetPain(
+    setIndex: number,
+    pain: number | undefined,
+  ): RecordedWeightedExercise {
+    const ps = this.potentialSets[setIndex];
+    if (!ps?.set) {
+      return this;
+    }
+    return new RecordedWeightedExercise(
+      this.blueprint,
+      this.potentialSets.with(
+        setIndex,
+        ps.with({ set: ps.set.with({ pain }) }),
+      ),
+      this.notes,
+    );
+  }
+
+  /** Index of the first set whose pain went over the limit, if any */
+  stoppedForPainAt(painLimit: number): number | undefined {
+    const i = this.potentialSets.findIndex(
+      (x) => x.set?.pain !== undefined && x.set.pain > painLimit,
+    );
+    return i === -1 ? undefined : i;
+  }
 }
 
 export class RecordedSet {
   constructor(
     readonly repsCompleted: number,
     readonly completionDateTime: OffsetDateTime,
+    readonly pain: number | undefined = undefined,
   ) {}
 
   static fromJSON(json: RecordedSetJSON): RecordedSet {
     return new RecordedSet(
       json.repsCompleted,
       fromOffsetDateTimeJSON(json.completionDateTime),
+      json.pain,
     );
   }
 
@@ -265,7 +293,8 @@ export class RecordedSet {
     }
     return (
       this.repsCompleted === other.repsCompleted &&
-      this.completionDateTime.equals(other.completionDateTime)
+      this.completionDateTime.equals(other.completionDateTime) &&
+      this.pain === other.pain
     );
   }
 
@@ -275,6 +304,7 @@ export class RecordedSet {
       'completionDateTime' in other
         ? other.completionDateTime!
         : this.completionDateTime,
+      'pain' in other ? other.pain : this.pain,
     );
   }
 
@@ -282,6 +312,7 @@ export class RecordedSet {
     return {
       repsCompleted: this.repsCompleted,
       completionDateTime: toOffsetDateTimeJSON(this.completionDateTime),
+      ...(this.pain === undefined ? {} : { pain: this.pain }),
     };
   }
 }
