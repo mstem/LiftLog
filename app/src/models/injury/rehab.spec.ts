@@ -1,0 +1,60 @@
+import { describe, it, expect } from 'vitest';
+import BigNumber from 'bignumber.js';
+import {
+  IncreaseAllEvenlyProgressiveOverload,
+  Rest,
+  SessionBlueprint,
+  WeightedExerciseBlueprint,
+} from '@/models/blueprint-models';
+import {
+  REHAB_GROUP,
+  rehabExercises,
+  withRehabBlock,
+} from '@/models/injury/rehab';
+
+const press = new WeightedExerciseBlueprint(
+  'Standing Military Press',
+  3,
+  8,
+  new IncreaseAllEvenlyProgressiveOverload(BigNumber(2.5)),
+  Rest.medium,
+  false,
+  '',
+  '',
+);
+const push = new SessionBlueprint('Push', [press], '');
+
+describe('rehab block', () => {
+  it('has the 13 sourced exercises', () => {
+    expect(rehabExercises).toHaveLength(13);
+  });
+
+  it('appends exercises matching the structures, plus the stretch, at the end', () => {
+    const out = withRehabBlock(push, ['serratus anterior']);
+    const names = out.exercises.slice(1).map((x) => x.name);
+    expect(out.exercises[0]).toBe(press);
+    expect(names).toEqual([
+      'Push-up plus, elbows',
+      'Supine punch',
+      'Wall slide',
+      'Cross-body posterior shoulder stretch',
+    ]);
+    expect(
+      out.exercises.slice(1).every((x) => x.group === REHAB_GROUP),
+    ).toBe(true);
+  });
+
+  it('appends all 13 when no structures are set', () => {
+    expect(withRehabBlock(push, []).exercises).toHaveLength(14);
+  });
+
+  it('does not append twice', () => {
+    const once = withRehabBlock(push, []);
+    expect(withRehabBlock(once, []).exercises).toHaveLength(14);
+  });
+
+  it('leaves a session with no weighted lifts alone', () => {
+    const cardioOnly = new SessionBlueprint('Run', [], '');
+    expect(withRehabBlock(cardioOnly, [])).toBe(cardioOnly);
+  });
+});
