@@ -19,7 +19,8 @@ export function NextDayCheckDialog() {
   const injury = useAppSelector(selectActiveInjury);
   const answers = useAppSelector((x) => x.injury.nextDayAnswers);
   const overrides = useAppSelector((x) => x.injury.flagOverrides);
-  const [dismissed, setDismissed] = useState(false);
+  // Dismissing hides the question for that workout only; a newer one asks again.
+  const [dismissedId, setDismissedId] = useState<string>();
   // Refreshed on focus so a session crossing 12 hours prompts without a restart
   const [now, setNow] = useState(() => OffsetDateTime.now());
   useFocusEffect(useCallback(() => setNow(OffsetDateTime.now()), []));
@@ -45,8 +46,8 @@ export function NextDayCheckDialog() {
   return (
     <Portal>
       <Dialog
-        visible={!!pending && !dismissed}
-        onDismiss={() => setDismissed(true)}
+        visible={!!pending && pending.id !== dismissedId}
+        onDismiss={() => setDismissedId(pending?.id)}
       >
         <Dialog.Title>{t('injury.next_day.question')}</Dialog.Title>
         <Dialog.Actions>
