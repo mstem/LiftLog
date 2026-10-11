@@ -90,6 +90,16 @@ function InjuryForm({ injury }: { injury: Injury }) {
     setNewStructure('');
   };
 
+  const save = () => {
+    const pending = newStructure.trim().toLowerCase();
+    const structures =
+      pending && !draft.structures.includes(pending)
+        ? [...draft.structures, pending]
+        : draft.structures;
+    dispatch(setInjury({ ...draft, name: draft.name.trim(), structures }));
+    setNewStructure('');
+  };
+
   return (
     <View style={{ padding: spacing.pageHorizontalMargin, gap: spacing[4] }}>
       <TextInput
@@ -199,7 +209,7 @@ function InjuryForm({ injury }: { injury: Injury }) {
         <Button
           mode="contained"
           disabled={onsetInFuture || draft.name.trim() === ''}
-          onPress={() => dispatch(setInjury(draft))}
+          onPress={save}
         >
           <T keyName="generic.save.button" />
         </Button>
