@@ -6,6 +6,7 @@ import {
   defaultPainLimit,
   Injury,
   ScreenFindings,
+  shoulderInjurySlug,
 } from '@/models/injury/injury';
 import { screenOutcome } from '@/models/injury/screen';
 import { RootState, useAppSelector } from '@/store';
@@ -92,7 +93,7 @@ export default function InjurySelfScreen() {
       takenOn: today,
     };
     const injury: Injury = {
-      slug: existing?.slug ?? 'rotator-cuff',
+      slug: existing?.slug ?? shoulderInjurySlug,
       name: existing?.name ?? 'Shoulder',
       side: existing?.side ?? 'right',
       onsetDate: existing?.onsetDate ?? today,

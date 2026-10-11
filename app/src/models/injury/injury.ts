@@ -42,6 +42,9 @@ export const emptyInjuryState: InjuryState = {
   nextDayAnswers: {},
 };
 
+/** Part 2 sync matches this to the health app's condition slug. */
+export const shoulderInjurySlug = 'rotator-cuff';
+
 export const defaultPainLimit = 5;
 export const defaultFirstCut = 0.5;
 
