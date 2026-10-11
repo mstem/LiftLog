@@ -22,6 +22,9 @@ import { Session } from '@/models/session-models';
 import { ROLLED_OVER_GROUP } from '@/models/roll-over';
 import Enumerable from 'linq';
 import { LocalDate } from '@js-joda/core';
+import type { Injury } from '@/models/injury/injury';
+import { REHAB_GROUP } from '@/models/injury/rehab';
+import { NormalizedName } from '@/models/blueprint-models';
 
 const overload = () => new IncreaseAllEvenlyProgressiveOverload(BigNumber(2.5));
 
@@ -247,5 +250,125 @@ describe('SessionService adjusts by reps', () => {
 
   it('leaves the carried-forward weight when there is no recent history', () => {
     expect(hydrate([])).toEqual([0, 0, 0]);
+  });
+});
+
+function makeInjuryService(opts: {
+  injury?: Partial<Injury>;
+  sessions?: Session[];
+  overrides?: Record<string, boolean>;
+}) {
+  const injury: Injury = {
+    slug: 'rotator-cuff',
+    name: 'Rotator cuff',
+    side: 'right',
+    structures: [],
+    onsetDate: '2026-09-25',
+    painLimit: 5,
+    firstCut: 0.5,
+    status: 'active',
+    screenFindings: undefined,
+    ...opts.injury,
+  };
+  const getState = (() =>
+    ({
+      settings: { useImperialUnits: false },
+      injury: {
+        isHydrated: true,
+        injury,
+        flagOverrides: opts.overrides ?? {},
+        nextDayAnswers: {},
+      },
+    }) as unknown as RootState) as () => RootState;
+  const repo = {
+    getOrderedSessions: () => Enumerable.from(opts.sessions ?? []),
+  } as unknown as ProgressRepository;
+  return new SessionService(repo, getState);
+}
+
+describe('injury mode', () => {
+  const press = blueprint('Standing Military Press', 3, 8);
+  const squat = blueprint('Barbell Squat', 3, 5);
+
+  function recorded(bp: WeightedExerciseBlueprint, kg: number) {
+    return new RecordedWeightedExercise(
+      bp,
+      Array.from(
+        { length: bp.sets },
+        () =>
+          new PotentialSet(
+            new RecordedSet(bp.repsPerSet, tick()),
+            new Weight(kg, 'kilograms'),
+          ),
+      ),
+      undefined,
+    );
+  }
+
+  it('cuts a flagged lift and leaves an unflagged one alone', () => {
+    const service = makeInjuryService({});
+    const session = service.hydrateSessionFromBlueprint(
+      new SessionBlueprint('Push', [press, squat], ''),
+      {
+        [keyed(press)]: recorded(press, 40),
+        [keyed(squat)]: recorded(squat, 100),
+      },
+    );
+    const [p, s] = session.recordedExercises as RecordedWeightedExercise[];
+    expect(
+      p!.potentialSets[0]!.weight.equals(new Weight(20, 'kilograms')),
+    ).toBe(true);
+    expect(
+      s!.potentialSets[0]!.weight.equals(new Weight(102.5, 'kilograms')),
+    ).toBe(true);
+  });
+
+  it('appends the rehab block', () => {
+    const service = makeInjuryService({});
+    const session = service.hydrateSessionFromBlueprint(
+      new SessionBlueprint('Push', [press], ''),
+      {},
+    );
+    expect(
+      session.recordedExercises.filter(
+        (x) => x.blueprint.group === REHAB_GROUP,
+      ),
+    ).toHaveLength(13);
+  });
+
+  it('does nothing when the injury is resolved', () => {
+    const service = makeInjuryService({ injury: { status: 'resolved' } });
+    const session = service.hydrateSessionFromBlueprint(
+      new SessionBlueprint('Push', [press], ''),
+      { [keyed(press)]: recorded(press, 40) },
+    );
+    expect(session.recordedExercises).toHaveLength(1);
+    expect(
+      (
+        session.recordedExercises[0] as RecordedWeightedExercise
+      ).potentialSets[0]!.weight.equals(new Weight(42.5, 'kilograms')),
+    ).toBe(true);
+  });
+
+  it('respects an override that unflags a lift', () => {
+    const key = new NormalizedName('Standing Military Press').toString();
+    const service = makeInjuryService({ overrides: { [key]: false } });
+    const session = service.hydrateSessionFromBlueprint(
+      new SessionBlueprint('Push', [press], ''),
+      { [keyed(press)]: recorded(press, 40) },
+    );
+    expect(
+      (
+        session.recordedExercises[0] as RecordedWeightedExercise
+      ).potentialSets[0]!.weight.equals(new Weight(42.5, 'kilograms')),
+    ).toBe(true);
+  });
+
+  it('does not throw when state has no injury slice', () => {
+    const session = makeService().hydrateSessionFromBlueprint(
+      new SessionBlueprint('Push', [press], ''),
+      {},
+    );
+    expect(session.recordedExercises).toHaveLength(1);
   });
 });

@@ -19,19 +19,28 @@ const namePatterns = [
   /arnold/,
 ];
 
-const pushShoulderPrimary = new Set(
-  (
-    library as {
-      exercises: {
-        name: string;
-        force: string | null;
-        primaryMuscles: string[];
-      }[];
-    }
-  ).exercises
-    .filter((x) => x.force === 'push' && x.primaryMuscles.includes('shoulders'))
-    .map((x) => x.name.toLowerCase()),
-);
+// Built on first use: the library JSON is large and this module sits on the
+// startup path through the session service.
+let pushShoulderPrimary: Set<string> | undefined;
+
+function getPushShoulderPrimary(): Set<string> {
+  pushShoulderPrimary ??= new Set(
+    (
+      library as {
+        exercises: {
+          name: string;
+          force: string | null;
+          primaryMuscles: string[];
+        }[];
+      }
+    ).exercises
+      .filter(
+        (x) => x.force === 'push' && x.primaryMuscles.includes('shoulders'),
+      )
+      .map((x) => x.name.toLowerCase()),
+  );
+  return pushShoulderPrimary;
+}
 
 export function isShoulderLoaded(
   name: string,
@@ -43,6 +52,7 @@ export function isShoulderLoaded(
   }
   const lower = name.toLowerCase();
   return (
-    namePatterns.some((p) => p.test(lower)) || pushShoulderPrimary.has(lower)
+    namePatterns.some((p) => p.test(lower)) ||
+    getPushShoulderPrimary().has(lower)
   );
 }
