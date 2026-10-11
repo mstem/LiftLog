@@ -50,7 +50,10 @@ export default function InjurySelfScreen() {
   const { t } = useTranslate();
   const dispatch = useDispatch();
   const { dismissTo } = useRouter();
-  const existing = useAppSelector((state: RootState) => state.injury.injury);
+  const stored = useAppSelector((state: RootState) => state.injury.injury);
+  // A re-run updates the active injury. With none active (never started, or
+  // resolved) the screen starts a fresh one in its place.
+  const active = stored?.status === 'active' ? stored : undefined;
 
   const [step, setStep] = useState(0);
   const [answers, setAnswers] = useState<Partial<Record<QuestionKey, Answer>>>(
@@ -77,7 +80,7 @@ export default function InjurySelfScreen() {
   const suggested =
     outcome && outcome.kind !== 'clinician' ? outcome.suggestedStructures : [];
   const allStructures = [
-    ...new Set([...(existing?.structures ?? []), ...suggested]),
+    ...new Set([...(active?.structures ?? []), ...suggested]),
   ];
   const selected = structures ?? allStructures;
 
@@ -92,22 +95,21 @@ export default function InjurySelfScreen() {
       scapularSymptoms: toOptional(answers.scapularSymptoms),
       takenOn: today,
     };
-    const injury: Injury = {
-      slug: existing?.slug ?? shoulderInjurySlug,
-      name: existing?.name ?? 'Shoulder',
-      side: existing?.side ?? 'right',
-      onsetDate: existing?.onsetDate ?? today,
-      structures: selected,
-      painLimit: existing?.painLimit ?? defaultPainLimit,
-      firstCut: existing?.firstCut ?? defaultFirstCut,
-      status: 'active',
-      screenFindings: findings,
-      // Work logged before the mode is on is not injury-era history.
-      trackedFrom:
-        existing?.status === 'active'
-          ? existing.trackedFrom
-          : OffsetDateTime.now().toString(),
-    };
+    const injury: Injury = active
+      ? { ...active, structures: selected, screenFindings: findings }
+      : {
+          slug: shoulderInjurySlug,
+          name: t('injury.name.default'),
+          side: 'right',
+          onsetDate: today,
+          structures: selected,
+          painLimit: defaultPainLimit,
+          firstCut: defaultFirstCut,
+          status: 'active',
+          screenFindings: findings,
+          // Work logged before the mode is on is not injury-era history.
+          trackedFrom: OffsetDateTime.now().toString(),
+        };
     dispatch(setInjury(injury));
     dismissTo('/settings/injury');
   };
@@ -161,6 +163,11 @@ export default function InjurySelfScreen() {
             <Text variant="bodyLarge">
               <T keyName="injury.clinician.body" />
             </Text>
+            {active && (
+              <Text variant="bodyLarge">
+                <T keyName="injury.clinician.still_on" />
+              </Text>
+            )}
             <View style={{ flexDirection: 'row' }}>
               <Button
                 mode="contained"
