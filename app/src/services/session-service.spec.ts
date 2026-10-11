@@ -371,4 +371,39 @@ describe('injury mode', () => {
     );
     expect(session.recordedExercises).toHaveLength(1);
   });
+
+  it('cuts from the pre-overload weight', () => {
+    const service = makeInjuryService({});
+    const session = service.hydrateSessionFromBlueprint(
+      new SessionBlueprint('Push', [press], ''),
+      { [keyed(press)]: recorded(press, 42.5) },
+    );
+    const p = session.recordedExercises[0] as RecordedWeightedExercise;
+    expect(p.potentialSets[0]!.weight.equals(new Weight(20, 'kilograms'))).toBe(
+      true,
+    );
+  });
+
+  it('cuts an adjust-by-reps lift from the seeded weight, not the adjusted one', () => {
+    const byRepsPress = press.with({
+      progressiveOverload: new AdjustByRepsProgressiveOverload(BigNumber(2.5)),
+    });
+    const past = new Session(
+      'old',
+      new SessionBlueprint('Push', [byRepsPress], ''),
+      [recorded(byRepsPress, 50)],
+      LocalDate.parse('2026-09-20'),
+      undefined,
+      undefined,
+    );
+    const service = makeInjuryService({ sessions: [past] });
+    const session = service.hydrateSessionFromBlueprint(
+      new SessionBlueprint('Push', [byRepsPress], ''),
+      { [keyed(byRepsPress)]: recorded(byRepsPress, 42.5) },
+    );
+    const p = session.recordedExercises[0] as RecordedWeightedExercise;
+    expect(p.potentialSets[0]!.weight.equals(new Weight(20, 'kilograms'))).toBe(
+      true,
+    );
+  });
 });

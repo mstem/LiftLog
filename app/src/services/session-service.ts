@@ -127,6 +127,7 @@ export class SessionService {
     // Older test fixtures have no injury slice, so treat that as no injury.
     const state = this.getState();
     const injury = state.injury ? selectActiveInjury(state) : undefined;
+    const onsetDate = injury ? LocalDate.parse(injury.onsetDate) : undefined;
     const overrides = state.injury?.flagOverrides ?? {};
     const sessionBlueprint = injury
       ? withRehabBlock(inputBlueprint, injury.structures)
@@ -235,6 +236,9 @@ export class SessionService {
                 new Weight(0, $this.getDefaultWeightUnit()),
               ),
           );
+      // Weight before overload and adjust-by-reps: the injury cut starts here.
+      const seededWeight =
+        potentialSets[0]?.weight ?? new Weight(0, $this.getDefaultWeightUnit());
       let newExercise = new RecordedWeightedExercise(
         e,
         potentialSets,
@@ -261,16 +265,14 @@ export class SessionService {
 
       if (
         injury &&
+        onsetDate &&
         (e.group === REHAB_GROUP || isShoulderLoaded(e.name, overrides))
       ) {
-        const carried =
-          newExercise.potentialSets[0]?.weight ??
-          new Weight(0, $this.getDefaultWeightUnit());
         const weight = injuryWeight({
           // historyFor is newest first; injuryWeight wants oldest first.
           history: [...historyFor(e)].reverse(),
-          onsetDate: LocalDate.parse(injury.onsetDate),
-          carried,
+          onsetDate,
+          carried: seededWeight,
           increment: e.progressiveOverload.weightIncrement,
           painLimit: injury.painLimit,
           firstCut: injury.firstCut,

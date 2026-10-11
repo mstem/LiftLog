@@ -3,14 +3,26 @@ import BigNumber from 'bignumber.js';
 import { LocalDate, OffsetDateTime } from '@js-joda/core';
 import { injuryWeight, InjuryHistoryEntry } from '@/models/injury/load';
 import {
-  IncreaseAllEvenlyProgressiveOverload, Rest, WeightedExerciseBlueprint,
+  IncreaseAllEvenlyProgressiveOverload,
+  Rest,
+  WeightedExerciseBlueprint,
 } from '@/models/blueprint-models';
-import { PotentialSet, RecordedSet, RecordedWeightedExercise } from '@/models/session-models';
+import {
+  PotentialSet,
+  RecordedSet,
+  RecordedWeightedExercise,
+} from '@/models/session-models';
 import { Weight } from '@/models/weight';
 
 const bp = new WeightedExerciseBlueprint(
-  'Standing Military Press', 3, 8,
-  new IncreaseAllEvenlyProgressiveOverload(BigNumber(2.5)), Rest.medium, false, '', '',
+  'Standing Military Press',
+  3,
+  8,
+  new IncreaseAllEvenlyProgressiveOverload(BigNumber(2.5)),
+  Rest.medium,
+  false,
+  '',
+  '',
 );
 const kg = (n: number) => new Weight(n, 'kilograms');
 const onset = LocalDate.parse('2026-09-25');
@@ -26,17 +38,47 @@ function entry(
     date: LocalDate.parse(date),
     exercise: new RecordedWeightedExercise(
       bp,
-      pains.map((p) => new PotentialSet(new RecordedSet(8, OffsetDateTime.now(), p), new Weight(weight, unit))),
+      pains.map(
+        (p) =>
+          new PotentialSet(
+            new RecordedSet(8, OffsetDateTime.now(), p),
+            new Weight(weight, unit),
+          ),
+      ),
       undefined,
     ),
   };
 }
 const base = {
-  onsetDate: onset, carried: kg(41), increment: BigNumber(2.5),
-  painLimit: 5, firstCut: 0.5, nextDayAnswers: {},
+  onsetDate: onset,
+  carried: kg(41),
+  increment: BigNumber(2.5),
+  painLimit: 5,
+  firstCut: 0.5,
+  nextDayAnswers: {},
 };
 
 describe('injuryWeight', () => {
+  it('ignores sessions where nothing was ticked', () => {
+    const skipped = (date: string): InjuryHistoryEntry => {
+      const e = entry(date, 20, [undefined]);
+      return {
+        ...e,
+        exercise: new RecordedWeightedExercise(
+          bp,
+          [new PotentialSet(undefined, kg(20))],
+          undefined,
+        ),
+      };
+    };
+    const h = [
+      entry('2026-09-30', 20, [2, 3, 3]),
+      skipped('2026-10-02'),
+      skipped('2026-10-04'),
+    ];
+    expect(injuryWeight({ ...base, history: h }).equals(kg(20))).toBe(true);
+  });
+
   it('cuts the carried weight on the first injury-era session, rounding down', () => {
     expect(injuryWeight({ ...base, history: [] }).equals(kg(20))).toBe(true);
   });
@@ -52,7 +94,10 @@ describe('injuryWeight', () => {
   });
 
   it('adds a step after two passing sessions at the same weight', () => {
-    const h = [entry('2026-09-30', 20, [2, 3, 3]), entry('2026-10-02', 20, [2, 2, 3])];
+    const h = [
+      entry('2026-09-30', 20, [2, 3, 3]),
+      entry('2026-10-02', 20, [2, 2, 3]),
+    ];
     expect(injuryWeight({ ...base, history: h }).equals(kg(22.5))).toBe(true);
   });
 
@@ -73,13 +118,19 @@ describe('injuryWeight', () => {
   it('drops a step when the next day was worse', () => {
     const e = entry('2026-09-30', 20, [2, 2, 2]);
     expect(
-      injuryWeight({ ...base, history: [e], nextDayAnswers: { [e.sessionId]: 'worse' } })
-        .equals(kg(17.5)),
+      injuryWeight({
+        ...base,
+        history: [e],
+        nextDayAnswers: { [e.sessionId]: 'worse' },
+      }).equals(kg(17.5)),
     ).toBe(true);
   });
 
   it('counts an unanswered pain prompt as a pass', () => {
-    const h = [entry('2026-09-30', 20, [undefined, undefined]), entry('2026-10-02', 20, [undefined])];
+    const h = [
+      entry('2026-09-30', 20, [undefined, undefined]),
+      entry('2026-10-02', 20, [undefined]),
+    ];
     expect(injuryWeight({ ...base, history: h }).equals(kg(22.5))).toBe(true);
   });
 
@@ -95,8 +146,14 @@ describe('injuryWeight', () => {
     };
     const h = [entry('2026-09-30', 20, [2, 2, 3]), empty];
     expect(injuryWeight({ ...base, history: h }).equals(kg(20))).toBe(true);
-    const twoPass = [entry('2026-09-30', 20, [2, 3, 3]), entry('2026-10-02', 20, [2, 2, 3]), empty];
-    expect(injuryWeight({ ...base, history: twoPass }).equals(kg(22.5))).toBe(true);
+    const twoPass = [
+      entry('2026-09-30', 20, [2, 3, 3]),
+      entry('2026-10-02', 20, [2, 2, 3]),
+      empty,
+    ];
+    expect(injuryWeight({ ...base, history: twoPass }).equals(kg(22.5))).toBe(
+      true,
+    );
   });
 
   it('compares and steps in the carried unit when history is in pounds', () => {
@@ -106,7 +163,9 @@ describe('injuryWeight', () => {
     ];
     const w = injuryWeight({ ...base, history: h });
     expect(w.unit).toBe('kilograms');
-    const expected = new Weight(45, 'pounds').convertTo('kilograms').plus(BigNumber(2.5));
+    const expected = new Weight(45, 'pounds')
+      .convertTo('kilograms')
+      .plus(BigNumber(2.5));
     expect(w.equals(expected)).toBe(true);
   });
 });

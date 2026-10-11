@@ -41,14 +41,17 @@ export function injuryWeight(args: {
   const { increment, painLimit, nextDayAnswers } = args;
   const era = args.history
     .filter((x) => !x.date.isBefore(args.onsetDate))
-    .filter((x) => x.exercise.potentialSets.length > 0)
+    .filter((x) => x.exercise.potentialSets.some((set) => set.set))
     .sort((a, b) => a.date.compareTo(b.date));
   const last = era[era.length - 1];
   if (!last) {
     const cut = args.carried.value.multipliedBy(args.firstCut);
     const rounded = increment.isZero()
       ? cut
-      : cut.dividedBy(increment).integerValue(BigNumber.ROUND_FLOOR).multipliedBy(increment);
+      : cut
+          .dividedBy(increment)
+          .integerValue(BigNumber.ROUND_FLOOR)
+          .multipliedBy(increment);
     return args.carried.with({ value: rounded });
   }
   const base = heaviest(last, args.carried.unit);
