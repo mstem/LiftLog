@@ -15,6 +15,8 @@ import { Text, View } from 'react-native';
 import ExerciseSection from '@/components/presentation/workout/exercise-section';
 import { OffsetDateTime } from '@js-joda/core';
 import { isBarbellExercise } from '@/utils/plate-math';
+import PainPickerDialog from '@/components/presentation/workout/pain-picker-dialog';
+import { useTranslate } from '@tolgee/react';
 
 interface WeightedExerciseProps {
   recordedExercise: RecordedWeightedExercise;
@@ -24,6 +26,8 @@ interface WeightedExerciseProps {
   showPreviousButton: boolean;
   personalBests?: WeightedExercisePersonalBests;
   backgroundColor?: string;
+  painTracked?: boolean;
+  painLimit?: number;
 
   timeProvider: () => OffsetDateTime;
   updateExercise: (ex: RecordedWeightedExercise) => void;
@@ -44,7 +48,15 @@ export default function WeightedExercise(props: WeightedExerciseProps) {
   const { updateExercise, timeProvider, resetSetTimer } = props;
   const { recordedExercise } = props;
   const { colors } = useAppTheme();
+  const { t } = useTranslate();
   useState(false);
+  // Set index awaiting a pain score, open only right after a set is ticked
+  const [painSetIndex, setPainSetIndex] = useState<number | undefined>();
+  const askPainFor = (setIndex: number) => {
+    if (props.painTracked) {
+      setPainSetIndex(setIndex);
+    }
+  };
 
   const [prFlash, setPrFlash] = useState<PersonalRecordFlashState | undefined>(
     undefined,
@@ -145,6 +157,13 @@ export default function WeightedExercise(props: WeightedExerciseProps) {
 
   const isBarbell = isBarbellExercise(recordedExercise.blueprint.name);
 
+  const stoppedAt =
+    props.painTracked && props.painLimit !== undefined
+      ? recordedExercise.stoppedForPainAt(props.painLimit)
+      : undefined;
+  const isSetLocked = (setIndex: number) =>
+    props.isReadonly || (stoppedAt !== undefined && setIndex > stoppedAt);
+
   const headerStyle = {
     color: colors.onSurfaceVariant,
     ...font['text-sm'],
@@ -165,6 +184,18 @@ export default function WeightedExercise(props: WeightedExerciseProps) {
       onSwapExercise={props.onSwapExercise}
     >
       <View style={{ flexDirection: 'column' }}>
+        {stoppedAt !== undefined ? (
+          <Text
+            style={{
+              color: colors.error,
+              ...font['text-sm'],
+              paddingBottom: spacing[1],
+              paddingHorizontal: spacing[1],
+            }}
+          >
+            {t('injury.pain.stopped')}
+          </Text>
+        ) : null}
         {/* Column headers */}
         <View
           style={{
@@ -192,7 +223,7 @@ export default function WeightedExercise(props: WeightedExerciseProps) {
         {recordedExercise.potentialSets.map((set, index) => (
           <View key={index}>
             <PotentialSetCounter
-              isReadonly={props.isReadonly}
+              isReadonly={isSetLocked(index)}
               isBarbell={isBarbell}
               weightAbove={recordedExercise.potentialSets[index - 1]?.weight}
               setIndex={index}
@@ -208,6 +239,7 @@ export default function WeightedExercise(props: WeightedExerciseProps) {
                 updateExercise(newExercise);
                 checkForPersonalRecord(newExercise, index);
                 resetSetTimer();
+                askPainFor(index);
               }}
               onUncheck={() => {
                 const reps = set.set?.repsCompleted;
@@ -242,6 +274,9 @@ export default function WeightedExercise(props: WeightedExerciseProps) {
                   checkForPersonalRecord(newExercise, index);
                 }
                 resetSetTimer();
+                if (previousReps === undefined && reps !== undefined) {
+                  askPainFor(index);
+                }
               }}
               onUpdateWeight={(w, applyTo) => {
                 updateExercise(recordedExercise.withWeight(index, w, applyTo));
@@ -260,7 +295,7 @@ export default function WeightedExercise(props: WeightedExerciseProps) {
               toStartNext={
                 props.toStartNext &&
                 setToStartNext === index &&
-                !props.isReadonly
+                !isSetLocked(index)
               }
               weightIncrement={
                 recordedExercise.blueprint.progressiveOverload.weightIncrement
@@ -282,6 +317,16 @@ export default function WeightedExercise(props: WeightedExerciseProps) {
           </View>
         ))}
       </View>
+      <PainPickerDialog
+        visible={painSetIndex !== undefined}
+        onPick={(pain) => {
+          if (painSetIndex !== undefined) {
+            updateExercise(recordedExercise.withSetPain(painSetIndex, pain));
+          }
+          setPainSetIndex(undefined);
+        }}
+        onDismiss={() => setPainSetIndex(undefined)}
+      />
     </ExerciseSection>
   );
 }
