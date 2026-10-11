@@ -1,0 +1,51 @@
+import { describe, it, expect, vi } from 'vitest';
+import { UnknownAction } from '@reduxjs/toolkit';
+import { applyInjuryEffects } from '@/store/injury/effects';
+import {
+  answerNextDay,
+  hydrateInjuryState,
+  resolveInjury,
+  setFlagOverride,
+  setInjury,
+} from '@/store/injury';
+import { fetchUpcomingSessions } from '@/store/program';
+import { emptyInjuryState } from '@/models/injury/injury';
+import { createAddEffectTestBed } from '@/utils/__test__/add-effect-testbed';
+import { RootState } from '@/store/store';
+
+function testBed() {
+  const bed = createAddEffectTestBed({
+    initialState: {
+      injury: { ...emptyInjuryState, isHydrated: true },
+    } as unknown as Partial<RootState>,
+    services: { keyValueStore: { setItem: vi.fn(), getItem: vi.fn() } },
+  });
+  applyInjuryEffects(bed.addEffect);
+  return bed;
+}
+
+describe('injury effects', () => {
+  const actions: [string, UnknownAction][] = [
+    ['answerNextDay', answerNextDay({ sessionId: 'a', answer: 'worse' })],
+    ['setInjury', setInjury(undefined)],
+    ['resolveInjury', resolveInjury()],
+    ['setFlagOverride', setFlagOverride({ name: 'dips', flagged: true })],
+    [
+      'hydrateInjuryState',
+      hydrateInjuryState({ ...emptyInjuryState, isHydrated: true }),
+    ],
+  ];
+
+  it.each(actions)(
+    'regenerates upcoming workouts after %s',
+    async (_, action) => {
+      const bed = testBed();
+      await bed.dispatchHandled(action);
+      expect(
+        bed.dispatchedActions.filter(
+          (x) => x.type === fetchUpcomingSessions.type,
+        ),
+      ).toHaveLength(1);
+    },
+  );
+});

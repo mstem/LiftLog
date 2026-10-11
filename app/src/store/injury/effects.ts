@@ -8,6 +8,7 @@ import {
   setInjury,
 } from '@/store/injury';
 import { parseInjuryState, serializeInjuryState } from '@/models/injury/injury';
+import { fetchUpcomingSessions } from '@/store/program';
 
 const storageKey = 'injury';
 
@@ -32,6 +33,20 @@ export function applyInjuryEffects(addEffect: AddEffectFn) {
         storageKey,
         serializeInjuryState(stateAfterReduce.injury),
       );
+    },
+  );
+  // Upcoming workouts carry injury loads and the Rehab block, so any change
+  // here rebuilds them. The workout in progress is left as it is.
+  addEffect(
+    [
+      answerNextDay,
+      setInjury,
+      resolveInjury,
+      setFlagOverride,
+      hydrateInjuryState,
+    ],
+    (_, { dispatch }) => {
+      dispatch(fetchUpcomingSessions());
     },
   );
 }
