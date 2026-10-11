@@ -257,6 +257,7 @@ function makeInjuryService(opts: {
   injury?: Partial<Injury>;
   sessions?: Session[];
   overrides?: Record<string, boolean>;
+  answers?: Record<string, 'worse' | 'notWorse'>;
 }) {
   const injury: Injury = {
     slug: 'rotator-cuff',
@@ -278,7 +279,7 @@ function makeInjuryService(opts: {
         isHydrated: true,
         injury,
         flagOverrides: opts.overrides ?? {},
-        nextDayAnswers: {},
+        nextDayAnswers: opts.answers ?? {},
       },
     }) as unknown as RootState) as () => RootState;
   const repo = {
@@ -476,9 +477,9 @@ describe('injury mode', () => {
     const next = session.recordedExercises.find(
       (x) => x.blueprint.name === 'Supine punch',
     ) as RecordedWeightedExercise;
-    expect(next.potentialSets[0]!.weight.equals(new Weight(4, 'kilograms'))).toBe(
-      true,
-    );
+    expect(
+      next.potentialSets[0]!.weight.equals(new Weight(4, 'kilograms')),
+    ).toBe(true);
   });
   it('leaves a bodyweight rehab lift where it is after two passed sessions', () => {
     const slide = blueprint('Wall slide', 3, 15).with({ group: REHAB_GROUP });
@@ -493,7 +494,11 @@ describe('injury mode', () => {
               { length: 3 },
               () =>
                 new PotentialSet(
-                  new RecordedSet(15, OffsetDateTime.parse(`${date}T18:00:00Z`), 1),
+                  new RecordedSet(
+                    15,
+                    OffsetDateTime.parse(`${date}T18:00:00Z`),
+                    1,
+                  ),
                   new Weight(0, 'kilograms'),
                 ),
             ),
@@ -515,5 +520,89 @@ describe('injury mode', () => {
       (x) => x.blueprint.name === 'Wall slide',
     ) as RecordedWeightedExercise;
     expect(next.potentialSets[0]!.weight.value.toNumber()).toBe(0);
+  });
+  describe('steps from injury-era history', () => {
+    // Two workouts on one day, newest first as the repository returns them.
+    function day(id: string, time: string, kg: number, pain?: number) {
+      const at = OffsetDateTime.parse(time);
+      return new Session(
+        id,
+        new SessionBlueprint('Push', [press], ''),
+        [
+          new RecordedWeightedExercise(
+            press,
+            Array.from(
+              { length: press.sets },
+              (_, i) =>
+                new PotentialSet(
+                  new RecordedSet(
+                    press.repsPerSet,
+                    at.plusMinutes(i),
+                    i === 0 ? pain : 1,
+                  ),
+                  new Weight(kg, 'kilograms'),
+                ),
+            ),
+            undefined,
+            pain !== undefined && pain > 5 ? true : undefined,
+          ),
+        ],
+        at.toLocalDate(),
+        undefined,
+        undefined,
+      );
+    }
+
+    function nextPress(service: SessionService) {
+      const session = service.hydrateSessionFromBlueprint(
+        new SessionBlueprint('Push', [press], ''),
+        { [keyed(press)]: recorded(press, 20) },
+      );
+      return (
+        session.recordedExercises[0] as RecordedWeightedExercise
+      ).potentialSets[0]!.weight.value.toNumber();
+    }
+
+    it('drops a step when the later of two same-day workouts stopped for pain', () => {
+      const earlier = day('a', '2026-10-12T08:00:00Z', 20, 1);
+      const later = day('b', '2026-10-12T18:00:00Z', 20, 8);
+      expect(nextPress(makeInjuryService({ sessions: [later, earlier] }))).toBe(
+        17.5,
+      );
+    });
+
+    it('adds a step after two passed workouts at the same weight', () => {
+      const earlier = day('a', '2026-10-12T08:00:00Z', 20, 1);
+      const later = day('b', '2026-10-12T18:00:00Z', 20, 2);
+      expect(nextPress(makeInjuryService({ sessions: [later, earlier] }))).toBe(
+        22.5,
+      );
+    });
+
+    it('drops a step when the next day was worse after the latest workout', () => {
+      const earlier = day('a', '2026-10-12T08:00:00Z', 20, 1);
+      const later = day('b', '2026-10-12T18:00:00Z', 20, 2);
+      expect(
+        nextPress(
+          makeInjuryService({
+            sessions: [later, earlier],
+            answers: { b: 'worse' },
+          }),
+        ),
+      ).toBe(17.5);
+    });
+
+    it('holds the weight when only the earlier workout was worse the next day', () => {
+      const earlier = day('a', '2026-10-12T08:00:00Z', 20, 1);
+      const later = day('b', '2026-10-12T18:00:00Z', 20, 2);
+      expect(
+        nextPress(
+          makeInjuryService({
+            sessions: [later, earlier],
+            answers: { a: 'worse' },
+          }),
+        ),
+      ).toBe(20);
+    });
   });
 });
