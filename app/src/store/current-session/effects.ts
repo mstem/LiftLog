@@ -251,8 +251,8 @@ export function applyCurrentSessionEffects(addEffect: AddEffectFn) {
     ) {
       dispatch(notifySetTimer());
     }
-    // A rest that ends with nothing left to do (a lift stopped for pain was the
-    // last unfinished one) must not leave its alarm scheduled
+    // The rest end time has gone, so no rest is running: clear the pending
+    // rest notification rather than let it fire for a rest that is over.
     if (
       previousValue?.restTimerEndTime &&
       currentValue &&
