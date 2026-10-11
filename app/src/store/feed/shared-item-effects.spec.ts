@@ -16,7 +16,6 @@ import {
   makeWeightedBlueprint,
   tick,
 } from '@/models/session-models/__test__/helpers';
-import { RootState } from '@/store/store';
 
 describe('sharing a workout', () => {
   it('sends neither pain ratings nor pain stops', async () => {
@@ -49,7 +48,7 @@ describe('sharing a workout', () => {
             rsaKeyPair: { privateKey: 'k' },
           }),
         },
-      } as unknown as Partial<RootState>,
+      },
       services: {
         encryptionService: {
           generateAesKey: vi
@@ -65,7 +64,7 @@ describe('sharing a workout', () => {
             .fn()
             .mockResolvedValue({ isSuccess: () => false, error: {} }),
         },
-      } as never,
+      },
     });
     addSharedItemEffects(bed.addEffect);
 
