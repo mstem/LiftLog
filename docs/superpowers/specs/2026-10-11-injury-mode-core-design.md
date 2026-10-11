@@ -63,7 +63,7 @@ The screen runs when injury mode is first turned on, and can be re-run from sett
 
 ### 3. Position flags
 
-`ExerciseDescriptor` (`app/src/models/exercise-models.ts`) gains `shoulderLoaded?: boolean` and keeps primary and secondary muscles as separate lists. Today `store/stored-sessions/effects.ts` merges them into one `muscles` list; the merged field stays for existing callers.
+The flag is not stored on `ExerciseDescriptor` (`app/src/models/exercise-models.ts`), which is unchanged. It is computed by the heuristic below, and overrides live in the injury slice.
 
 The heuristic seed flags a lift when its name contains overhead, military, shoulder press, behind (the) neck, upright row, dip, or bench/floor press, or when its force is push and shoulders is the primary muscle. Primary muscles for the heuristic are read from the bundled `assets/exercises.json` by name, because built-in rows are copied into the database once and would never gain a new field. Standing Military Press and Barbell Bench Press are flagged. Barbell Squat and Barbell Curl are not. Overrides are stored in the injury slice and edited on the Injury settings screen, which lists the program's lifts with switches. The exercise editor is not changed.
 
