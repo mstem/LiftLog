@@ -27,6 +27,7 @@ const painful = () => {
     bp,
     [new PotentialSet(new RecordedSet(8, t, 6), kg)],
     undefined,
+    true,
   );
   return Session.getEmptySession(
     new SessionBlueprint('x', [bp], ''),
@@ -39,8 +40,9 @@ const painful = () => {
 describe('withoutPain', () => {
   it('leaves the original alone and strips the copy', () => {
     const s = painful();
-    expect(JSON.stringify(withoutPain(s).toJSON())).not.toContain('pain');
+    expect(JSON.stringify(withoutPain(s).toJSON())).not.toMatch(/pain/i);
     expect(JSON.stringify(s.toJSON())).toContain('"pain":6');
+    expect(JSON.stringify(s.toJSON())).toContain('"stoppedForPain":true');
   });
 
   it('strips pain from a published feed event payload', () => {
@@ -51,13 +53,13 @@ describe('withoutPain', () => {
       Instant.now(),
       painful(),
     );
-    expect(JSON.stringify(eventWithoutPain(e).toJSON())).not.toContain('pain');
+    expect(JSON.stringify(eventWithoutPain(e).toJSON())).not.toMatch(/pain/i);
   });
 
   it('strips pain from a shared session payload', () => {
     const item = new SharedSession(painful());
-    expect(JSON.stringify(sharedItemWithoutPain(item).toJSON())).not.toContain(
-      'pain',
+    expect(JSON.stringify(sharedItemWithoutPain(item).toJSON())).not.toMatch(
+      /pain/i,
     );
   });
 });

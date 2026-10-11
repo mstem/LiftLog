@@ -2,7 +2,7 @@ import { FeedUserEvent, SharedItem, SharedSession } from '@/models/feed-models';
 import { RecordedWeightedExercise, Session } from '@/models/session-models';
 
 /**
- * A copy of the session with every pain rating removed. Pain is health data
+ * A copy of the session with every pain rating and pain stop removed. Pain is health data
  * and stays on the device and in the user's own backup, so anything sent to
  * other people goes through this first.
  */
@@ -11,6 +11,7 @@ export function withoutPain(session: Session): Session {
     recordedExercises: session.recordedExercises.map((e) =>
       e instanceof RecordedWeightedExercise
         ? e.with({
+            stoppedForPain: undefined,
             potentialSets: e.potentialSets.map((ps) =>
               ps.set?.pain === undefined
                 ? ps

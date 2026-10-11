@@ -60,8 +60,8 @@ describe('injury effects', () => {
     });
     applyInjuryEffects(bed.addEffect);
     await bed.dispatchHandled(initializeInjuryStateSlice());
-    expect(
-      bed.getDispatchedAction(hydrateInjuryState).payload.isHydrated,
-    ).toBe(true);
+    expect(bed.getDispatchedAction(hydrateInjuryState).payload.isHydrated).toBe(
+      true,
+    );
   });
 });
