@@ -455,6 +455,10 @@ export default function SessionComponent(props: {
             key={segment.key}
             name={segment.group}
             exerciseCount={segment.entries.length}
+            containsNext={
+              segment.group === REHAB_GROUP &&
+              segment.entries.some((x) => x.exercise === session.nextExercise)
+            }
           >
             <ItemList
               items={segment.entries}
