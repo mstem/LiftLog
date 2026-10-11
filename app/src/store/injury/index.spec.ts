@@ -11,7 +11,9 @@ import {
   parseInjuryState,
   serializeInjuryState,
   Injury,
+  injuryEraStart,
 } from '@/models/injury/injury';
+import { OffsetDateTime } from '@js-joda/core';
 
 const cuff: Injury = {
   slug: 'rotator-cuff',
@@ -23,6 +25,7 @@ const cuff: Injury = {
   firstCut: 0.5,
   status: 'active',
   screenFindings: undefined,
+  trackedFrom: '2026-10-11T09:00:00Z',
 };
 
 describe('injury slice', () => {
@@ -71,6 +74,18 @@ describe('injury persistence', () => {
       status: 'active',
     });
     expect(parsed.flagOverrides).toEqual({});
+  });
+
+  it('backfills trackedFrom as the start of the onset day', () => {
+    const parsed = parseInjuryState(
+      JSON.stringify({
+        injury: { slug: 'x', name: 'X', side: 'left', onsetDate: '2026-09-25' },
+      }),
+    );
+    const start = OffsetDateTime.parse(parsed.injury!.trackedFrom);
+    expect(start.toLocalDate().toString()).toBe('2026-09-25');
+    expect(start.toLocalTime().toString()).toBe('00:00');
+    expect(injuryEraStart(parsed.injury!).equals(start)).toBe(true);
   });
 
   it('treats missing or corrupt storage as no injury', () => {

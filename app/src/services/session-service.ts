@@ -29,6 +29,7 @@ import { LocalDate } from '@js-joda/core';
 import { selectActiveInjury } from '@/store/injury';
 import { isShoulderLoaded } from '@/models/injury/flags';
 import { injuryWeight, InjuryHistoryEntry } from '@/models/injury/load';
+import { injuryEraStart } from '@/models/injury/injury';
 import { withRehabBlock, REHAB_GROUP } from '@/models/injury/rehab';
 
 export class SessionService {
@@ -277,6 +278,7 @@ export class SessionService {
           painLimit: injury.painLimit,
           firstCut: injury.firstCut,
           nextDayAnswers: $this.getState().injury?.nextDayAnswers ?? {},
+          trackedFrom: injuryEraStart(injury),
         });
         newExercise = newExercise.withAllSets((s) => s.with({ weight }));
       }

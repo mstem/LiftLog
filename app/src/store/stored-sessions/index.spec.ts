@@ -258,6 +258,7 @@ describe('bests since injury', () => {
           firstCut: 1,
           status,
           screenFindings: undefined,
+          trackedFrom: '2026-09-25T00:00:00Z',
         },
       },
     } as never;

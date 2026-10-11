@@ -44,6 +44,7 @@ const injury: Injury = {
   firstCut: 0.5,
   status: 'active',
   screenFindings: undefined,
+  trackedFrom: '2026-09-25T00:00:00Z',
 };
 
 const lastSetAt = '2026-10-05T18:00:00Z';
@@ -173,6 +174,17 @@ describe('pendingNextDayCheck', () => {
         ...base,
         sessions: [older, newer],
         now: hoursAfter(11),
+      }),
+    ).toBeUndefined();
+  });
+  it('never asks about a session from before the mode was turned on', () => {
+    const s = session('a', '2026-10-05', [press]);
+    expect(
+      pendingNextDayCheck({
+        ...base,
+        injury: { ...injury, trackedFrom: '2026-10-06T08:00:00Z' },
+        sessions: [s],
+        now: hoursAfter(30),
       }),
     ).toBeUndefined();
   });

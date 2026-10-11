@@ -21,7 +21,7 @@ import { tick } from '@/models/session-models/__test__/helpers';
 import { Session } from '@/models/session-models';
 import { ROLLED_OVER_GROUP } from '@/models/roll-over';
 import Enumerable from 'linq';
-import { LocalDate } from '@js-joda/core';
+import { LocalDate, OffsetDateTime } from '@js-joda/core';
 import type { Injury } from '@/models/injury/injury';
 import { REHAB_GROUP } from '@/models/injury/rehab';
 import { NormalizedName } from '@/models/blueprint-models';
@@ -268,6 +268,7 @@ function makeInjuryService(opts: {
     firstCut: 0.5,
     status: 'active',
     screenFindings: undefined,
+    trackedFrom: '2026-09-25T00:00:00Z',
     ...opts.injury,
   };
   const getState = (() =>
@@ -400,6 +401,41 @@ describe('injury mode', () => {
     const session = service.hydrateSessionFromBlueprint(
       new SessionBlueprint('Push', [byRepsPress], ''),
       { [keyed(byRepsPress)]: recorded(byRepsPress, 42.5) },
+    );
+    const p = session.recordedExercises[0] as RecordedWeightedExercise;
+    expect(p.potentialSets[0]!.weight.equals(new Weight(20, 'kilograms'))).toBe(
+      true,
+    );
+  });
+  it('gives the first cut when sessions since onset predate turning the mode on', () => {
+    const doneAt = OffsetDateTime.parse('2026-09-30T18:00:00Z');
+    const fullWeight = new RecordedWeightedExercise(
+      press,
+      Array.from(
+        { length: press.sets },
+        () =>
+          new PotentialSet(
+            new RecordedSet(press.repsPerSet, doneAt),
+            new Weight(40, 'kilograms'),
+          ),
+      ),
+      undefined,
+    );
+    const past = new Session(
+      'before-mode',
+      new SessionBlueprint('Push', [press], ''),
+      [fullWeight],
+      LocalDate.parse('2026-09-30'),
+      undefined,
+      undefined,
+    );
+    const service = makeInjuryService({
+      injury: { onsetDate: '2026-09-25', trackedFrom: '2026-10-11T09:00:00Z' },
+      sessions: [past],
+    });
+    const session = service.hydrateSessionFromBlueprint(
+      new SessionBlueprint('Push', [press], ''),
+      { [keyed(press)]: fullWeight },
     );
     const p = session.recordedExercises[0] as RecordedWeightedExercise;
     expect(p.potentialSets[0]!.weight.equals(new Weight(20, 'kilograms'))).toBe(

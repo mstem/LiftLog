@@ -1,5 +1,5 @@
 import BigNumber from 'bignumber.js';
-import { LocalDate } from '@js-joda/core';
+import { LocalDate, OffsetDateTime } from '@js-joda/core';
 import { RecordedWeightedExercise } from '@/models/session-models';
 import { Weight } from '@/models/weight';
 import { NextDayAnswer } from '@/models/injury/injury';
@@ -27,6 +27,12 @@ function heaviest(e: InjuryHistoryEntry, unit: Weight['unit']): Weight {
   return Weight.max(...sets.map((x) => x.weight.convertTo(unit)));
 }
 
+function allTickedFrom(e: InjuryHistoryEntry, from: OffsetDateTime): boolean {
+  return e.exercise.potentialSets.every(
+    (x) => !x.set || !x.set.completionDateTime.isBefore(from),
+  );
+}
+
 export function injuryWeight(args: {
   /** recordings of this lift, any order; filtered to on/after onset inside */
   history: InjuryHistoryEntry[];
@@ -37,11 +43,19 @@ export function injuryWeight(args: {
   painLimit: number;
   firstCut: number;
   nextDayAnswers: Record<string, NextDayAnswer>;
+  /**
+   * When given, a recording counts only if every ticked set was completed at
+   * or after this moment (see injuryEraStart). A workout that was already
+   * under way when the mode was turned on is left out, so the next one still
+   * gets the first cut.
+   */
+  trackedFrom?: OffsetDateTime;
 }): Weight {
   const { increment, painLimit, nextDayAnswers } = args;
   const era = args.history
     .filter((x) => !x.date.isBefore(args.onsetDate))
     .filter((x) => x.exercise.potentialSets.some((set) => set.set))
+    .filter((x) => !args.trackedFrom || allTickedFrom(x, args.trackedFrom))
     .sort((a, b) => a.date.compareTo(b.date));
   const last = era[era.length - 1];
   if (!last) {

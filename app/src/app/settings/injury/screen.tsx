@@ -11,7 +11,7 @@ import {
 import { screenOutcome } from '@/models/injury/screen';
 import { RootState, useAppSelector } from '@/store';
 import { setInjury } from '@/store/injury';
-import { LocalDate } from '@js-joda/core';
+import { LocalDate, OffsetDateTime } from '@js-joda/core';
 import { T, useTranslate } from '@tolgee/react';
 import { Stack, useRouter } from 'expo-router';
 import { useState } from 'react';
@@ -102,6 +102,11 @@ export default function InjurySelfScreen() {
       firstCut: existing?.firstCut ?? defaultFirstCut,
       status: 'active',
       screenFindings: findings,
+      // Work logged before the mode is on is not injury-era history.
+      trackedFrom:
+        existing?.status === 'active'
+          ? existing.trackedFrom
+          : OffsetDateTime.now().toString(),
     };
     dispatch(setInjury(injury));
     dismissTo('/settings/injury');
