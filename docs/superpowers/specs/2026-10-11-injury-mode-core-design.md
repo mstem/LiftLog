@@ -65,7 +65,7 @@ The screen runs when injury mode is first turned on, and can be re-run from sett
 
 `ExerciseDescriptor` (`app/src/models/exercise-models.ts`) gains `shoulderLoaded?: boolean` and keeps primary and secondary muscles as separate lists. Today `store/stored-sessions/effects.ts` merges them into one `muscles` list; the merged field stays for existing callers.
 
-The heuristic seed flags a lift when its name contains overhead, military, shoulder press, behind (the) neck, upright row, dip, or bench/floor press, or when its force is push and shoulders is the primary muscle. Standing Military Press and Barbell Bench Press are flagged. Barbell Squat and Barbell Curl are not. Any lift can be overridden with a toggle in the exercise editor.
+The heuristic seed flags a lift when its name contains overhead, military, shoulder press, behind (the) neck, upright row, dip, or bench/floor press, or when its force is push and shoulders is the primary muscle. Primary muscles for the heuristic are read from the bundled `assets/exercises.json` by name, because built-in rows are copied into the database once and would never gain a new field. Standing Military Press and Barbell Bench Press are flagged. Barbell Squat and Barbell Curl are not. Overrides are stored in the injury slice and edited on the Injury settings screen, which lists the program's lifts with switches. The exercise editor is not changed.
 
 ### 4. Load rule
 
@@ -76,12 +76,12 @@ All of this lives in `app/src/services/session-service.ts`, `getNextExercise`, a
   - If the last session's next-day check said "worse", or any of its sets went over `painLimit`, drop one step.
   - If the last two sessions both passed, add one step.
   - Otherwise keep the weight.
-- A step is the lift's configured progressive-overload increment, or 5% when it has none.
+- A step is the lift's `progressiveOverload.weightIncrement` (every overload type has one; defaults to 2.5).
 - Unflagged lifts behave as they do today.
 
 **Pain tap.** After each completed set of a flagged lift, the workout screen asks for pain from 0 to 10. The answer is stored on `RecordedSet` as an optional `pain`, which needs a storage version bump under `app/src/models/storage/versions`. A set above `painLimit` ends the lift for that session: its remaining sets are marked stopped, not failed, and `app/src/models/roll-over.ts` must not roll them forward.
 
-**Next-day check.** On the first app open at least 12 hours after a session with flagged lifts, one prompt asks: "Is your shoulder worse than before that session?" The answer is stored on the session. If the prompt is unanswered, the session counts as passed only for its in-session pain.
+**Next-day check.** On the first app open at least 12 hours after a session with flagged lifts, one prompt asks: "Is your shoulder worse than before that session?" The answer is stored in the injury slice, keyed by session id. If the prompt is unanswered, the session counts as passed only for its in-session pain.
 
 ### 5. Rehab block
 
@@ -103,7 +103,7 @@ Thirteen exercises are added to the library, each tagged with target structures 
 | Side-lying forward flexion | lower trapezius | 3×15 | Cools |
 | Cross-body posterior shoulder stretch | posterior capsule | 3×30 s | Holmgren |
 
-While injury mode is active, each gym session gets a Rehab block at the end. The block holds the exercises whose structures overlap the injury's `structures`, plus the stretch. If no structures are set, it holds all thirteen. Rehab lifts follow the same pain and progression rule. A finished session that contains rehab is marked `rehabDone`, which part 3 uses.
+While injury mode is active, each gym session gets a Rehab block at the end. The block holds the exercises whose structures overlap the injury's `structures`, plus the stretch. If no structures are set, it holds all thirteen. Rehab lifts follow the same pain and progression rule. "Rehab done" is derived: a session with any exercise in group `Rehab` that has a ticked set. Nothing is stored.
 
 ### 6. Bests
 
@@ -114,7 +114,7 @@ While injury mode is active, each gym session gets a Rehab block at the end. The
 - Turning injury mode off mid-session has no effect until the next session is generated.
 - An injury `onsetDate` in the future is rejected.
 - A rehab exercise that already exists in the user's library under the same name is reused, not duplicated.
-- A lift renamed after flagging keeps its flag, because the flag lives on the descriptor and is matched by name.
+- A lift renamed after an override loses the override and falls back to the heuristic, because overrides are keyed by name.
 - Plaintext export includes the `pain` value when present.
 
 ## Testing
