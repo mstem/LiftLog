@@ -15,13 +15,18 @@ const bp = new WeightedExerciseBlueprint(
 const kg = (n: number) => new Weight(n, 'kilograms');
 const onset = LocalDate.parse('2026-09-25');
 let n = 0;
-function entry(date: string, weight: number, pains: (number | undefined)[]): InjuryHistoryEntry {
+function entry(
+  date: string,
+  weight: number,
+  pains: (number | undefined)[],
+  unit: Weight['unit'] = 'kilograms',
+): InjuryHistoryEntry {
   return {
     sessionId: `s${n++}`,
     date: LocalDate.parse(date),
     exercise: new RecordedWeightedExercise(
       bp,
-      pains.map((p) => new PotentialSet(new RecordedSet(8, OffsetDateTime.now(), p), kg(weight))),
+      pains.map((p) => new PotentialSet(new RecordedSet(8, OffsetDateTime.now(), p), new Weight(weight, unit))),
       undefined,
     ),
   };
@@ -81,5 +86,27 @@ describe('injuryWeight', () => {
   it('never goes below zero', () => {
     const h = [entry('2026-09-30', 0, [7])];
     expect(injuryWeight({ ...base, history: h }).equals(kg(0))).toBe(true);
+  });
+  it('ignores a zero-set entry as if it were absent, without throwing', () => {
+    const empty: InjuryHistoryEntry = {
+      sessionId: 'empty',
+      date: LocalDate.parse('2026-10-03'),
+      exercise: new RecordedWeightedExercise(bp, [], undefined),
+    };
+    const h = [entry('2026-09-30', 20, [2, 2, 3]), empty];
+    expect(injuryWeight({ ...base, history: h }).equals(kg(20))).toBe(true);
+    const twoPass = [entry('2026-09-30', 20, [2, 3, 3]), entry('2026-10-02', 20, [2, 2, 3]), empty];
+    expect(injuryWeight({ ...base, history: twoPass }).equals(kg(22.5))).toBe(true);
+  });
+
+  it('compares and steps in the carried unit when history is in pounds', () => {
+    const h = [
+      entry('2026-09-30', 45, [2, 3, 3], 'pounds'),
+      entry('2026-10-02', 45, [2, 2, 3], 'pounds'),
+    ];
+    const w = injuryWeight({ ...base, history: h });
+    expect(w.unit).toBe('kilograms');
+    const expected = new Weight(45, 'pounds').convertTo('kilograms').plus(BigNumber(2.5));
+    expect(w.equals(expected)).toBe(true);
   });
 });

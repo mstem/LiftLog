@@ -21,10 +21,10 @@ export function sessionPassed(
   );
 }
 
-function heaviest(e: InjuryHistoryEntry): Weight {
+function heaviest(e: InjuryHistoryEntry, unit: Weight['unit']): Weight {
   const done = e.exercise.potentialSets.filter((x) => x.set);
   const sets = done.length ? done : e.exercise.potentialSets.slice(0, 1);
-  return Weight.max(...sets.map((x) => x.weight));
+  return Weight.max(...sets.map((x) => x.weight.convertTo(unit)));
 }
 
 export function injuryWeight(args: {
@@ -41,6 +41,7 @@ export function injuryWeight(args: {
   const { increment, painLimit, nextDayAnswers } = args;
   const era = args.history
     .filter((x) => !x.date.isBefore(args.onsetDate))
+    .filter((x) => x.exercise.potentialSets.length > 0)
     .sort((a, b) => a.date.compareTo(b.date));
   const last = era[era.length - 1];
   if (!last) {
@@ -50,7 +51,7 @@ export function injuryWeight(args: {
       : cut.dividedBy(increment).integerValue(BigNumber.ROUND_FLOOR).multipliedBy(increment);
     return args.carried.with({ value: rounded });
   }
-  const base = heaviest(last);
+  const base = heaviest(last, args.carried.unit);
   if (!sessionPassed(last, painLimit, nextDayAnswers)) {
     const lower = base.value.minus(increment);
     return base.with({ value: BigNumber.max(lower, 0) });
@@ -59,7 +60,7 @@ export function injuryWeight(args: {
   if (
     prev &&
     sessionPassed(prev, painLimit, nextDayAnswers) &&
-    heaviest(prev).equals(base)
+    heaviest(prev, args.carried.unit).equals(base)
   ) {
     return base.plus(increment);
   }
