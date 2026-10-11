@@ -46,6 +46,8 @@ A new Redux slice `injury`, following the pattern in `app/src/store/settings/`, 
 { slug, name, side: 'left' | 'right', structures: string[], onsetDate, painLimit: 5, firstCut: 0.5, status: 'active' | 'resolved', screenFindings, trackedFrom }
 ```
 
+The app ships no personal defaults. Name, side, onset date and structures are entered on the device; the self-screen asks for the side when it starts a new injury. Injury settings are written into every backup file, local and remote, as an `injury_state` table, and a restore brings them back. Backups made before this have no table and leave the current settings alone.
+
 `trackedFrom` is when injury mode was turned on. Injury-era history is work done on or after the onset date and after `trackedFrom`, so workouts logged between onset and turning the mode on still get the first cut. Injuries stored before this field existed are read with the start of the onset day.
 
 Settings gets an Injury mode row: turn it on, enter or edit the injury, and mark it resolved. Only one injury is active at a time. Edits are saved when leaving the screen. Once an injury is resolved, starting injury mode again begins a fresh injury dated today; the shoulder-loaded overrides are kept.
@@ -105,7 +107,7 @@ Thirteen exercises are added to the library, each tagged with target structures 
 | Side-lying forward flexion | lower trapezius | 3×15 | Cools |
 | Cross-body posterior shoulder stretch | posterior capsule | 3×30 s | Holmgren |
 
-While injury mode is active, each gym session gets a Rehab block at the end. The block holds the exercises whose structures overlap the injury's `structures`, plus the stretch. If no structures are set, it holds all thirteen. Rehab lifts follow the same pain and progression rule. Their step is 1 for dumbbell lifts; bodyweight and band lifts have no step and are changed by hand. "Rehab done" is derived: a session with any exercise in group `Rehab` that has a ticked set. Nothing is stored.
+While injury mode is active, each gym session gets a Rehab block at the end. The block holds the exercises whose structures overlap the injury's `structures`, plus the stretch. If no structures are set, it holds all thirteen. Rehab lifts follow the same pain and progression rule. Their step is 1 for dumbbell lifts; bodyweight and band lifts have no step and are changed by hand. The block's group id is reserved (`injury-mode:rehab`) and shown as "Rehab", so a group the user names "Rehab" is treated like any other group. "Rehab done" is derived: a session with any exercise in the reserved group that has a ticked set. Nothing is stored.
 
 ### 6. Bests
 

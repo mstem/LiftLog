@@ -20,7 +20,7 @@ export interface Injury {
   name: string;
   side: InjurySide;
   structures: string[];
-  /** ISO local date, e.g. 2026-09-25 */
+  /** ISO local date, e.g. 2026-04-25 */
   onsetDate: string;
   painLimit: number;
   firstCut: number;
@@ -51,8 +51,11 @@ export const emptyInjuryState: InjuryState = {
   nextDayAnswers: {},
 };
 
-/** Part 2 sync matches this to the health app's condition slug. */
-export const shoulderInjurySlug = 'rotator-cuff';
+/**
+ * Body region of an injury started in LiftLog. The user's own condition
+ * (name, side, structures) is entered on the device, never shipped in the app.
+ */
+export const shoulderInjurySlug = 'shoulder';
 
 export const defaultPainLimit = 5;
 export const defaultFirstCut = 0.5;

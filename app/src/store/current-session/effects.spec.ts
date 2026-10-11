@@ -446,6 +446,25 @@ describe('current-session effects', () => {
       ]);
     });
 
+    it('keeps a group the user named Rehab in a new workout offered to the plan', async () => {
+      const newWorkout = new SessionBlueprint(
+        'Pull',
+        [
+          bench(3, 10).with({ name: 'Row' }),
+          bench(3, 15).with({ name: 'Band pull-apart', group: 'Rehab' }),
+        ],
+        '',
+      );
+
+      const testBed = await finish(newWorkout);
+
+      const planDiff = testBed.getDispatchedAction(setCurrentPlanDiff).payload;
+      expect(planDiff?.diff.newSession.exercises.map((x) => x.name)).toEqual([
+        'Row',
+        'Band pull-apart',
+      ]);
+    });
+
     it('offers the other changes without the rep change', async () => {
       const testBed = await finish(
         new SessionBlueprint('Push', [bench(4, 8)], ''),

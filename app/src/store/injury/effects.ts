@@ -4,6 +4,7 @@ import {
   hydrateInjuryState,
   initializeInjuryStateSlice,
   resolveInjury,
+  restoreInjuryState,
   setFlagOverride,
   setInjury,
 } from '@/store/injury';
@@ -27,7 +28,13 @@ export function applyInjuryEffects(addEffect: AddEffectFn) {
     },
   );
   addEffect(
-    [setInjury, resolveInjury, setFlagOverride, answerNextDay],
+    [
+      setInjury,
+      resolveInjury,
+      setFlagOverride,
+      answerNextDay,
+      restoreInjuryState,
+    ],
     async (_, { stateAfterReduce, extra: { keyValueStore } }) => {
       if (!stateAfterReduce.injury.isHydrated) {
         return;
@@ -47,6 +54,7 @@ export function applyInjuryEffects(addEffect: AddEffectFn) {
       resolveInjury,
       setFlagOverride,
       hydrateInjuryState,
+      restoreInjuryState,
     ],
     (_, { dispatch }) => {
       dispatch(fetchUpcomingSessions());

@@ -180,8 +180,8 @@ import {
 
 const cuff: Injury = {
   slug: 'shoulder',
-  name: 'Rotator cuff',
-  side: 'right',
+  name: 'Shoulder',
+  side: 'left',
   structures: ['supraspinatus'],
   onsetDate: '2026-01-05',
   painLimit: 5,
@@ -1051,7 +1051,7 @@ function makeInjuryService(opts: {
   overrides?: Record<string, boolean>;
 }) {
   const injury: Injury = {
-    slug: 'shoulder', name: 'Rotator cuff', side: 'right', structures: [],
+    slug: 'shoulder', name: 'Shoulder', side: 'left', structures: [],
     onsetDate: '2026-01-05', painLimit: 5, firstCut: 0.5, status: 'active',
     screenFindings: undefined, ...opts.injury,
   };

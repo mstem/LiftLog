@@ -260,16 +260,16 @@ function makeInjuryService(opts: {
   answers?: Record<string, 'worse' | 'notWorse'>;
 }) {
   const injury: Injury = {
-    slug: 'rotator-cuff',
-    name: 'Rotator cuff',
-    side: 'right',
+    slug: 'shoulder',
+    name: 'Shoulder',
+    side: 'left',
     structures: [],
-    onsetDate: '2026-09-25',
+    onsetDate: '2026-04-25',
     painLimit: 5,
     firstCut: 0.5,
     status: 'active',
     screenFindings: undefined,
-    trackedFrom: '2026-09-25T00:00:00Z',
+    trackedFrom: '2026-04-25T00:00:00Z',
     ...opts.injury,
   };
   const getState = (() =>
@@ -394,7 +394,7 @@ describe('injury mode', () => {
       'old',
       new SessionBlueprint('Push', [byRepsPress], ''),
       [recorded(byRepsPress, 50)],
-      LocalDate.parse('2026-09-20'),
+      LocalDate.parse('2026-04-20'),
       undefined,
       undefined,
     );
@@ -409,7 +409,7 @@ describe('injury mode', () => {
     );
   });
   it('gives the first cut when sessions since onset predate turning the mode on', () => {
-    const doneAt = OffsetDateTime.parse('2026-09-30T18:00:00Z');
+    const doneAt = OffsetDateTime.parse('2026-04-30T18:00:00Z');
     const fullWeight = new RecordedWeightedExercise(
       press,
       Array.from(
@@ -426,12 +426,12 @@ describe('injury mode', () => {
       'before-mode',
       new SessionBlueprint('Push', [press], ''),
       [fullWeight],
-      LocalDate.parse('2026-09-30'),
+      LocalDate.parse('2026-04-30'),
       undefined,
       undefined,
     );
     const service = makeInjuryService({
-      injury: { onsetDate: '2026-09-25', trackedFrom: '2026-10-11T09:00:00Z' },
+      injury: { onsetDate: '2026-04-25', trackedFrom: '2026-05-11T09:00:00Z' },
       sessions: [past],
     });
     const session = service.hydrateSessionFromBlueprint(
@@ -447,7 +447,7 @@ describe('injury mode', () => {
     const punch = blueprint('Supine punch', 3, 15).with({
       group: REHAB_GROUP,
     });
-    const doneAt = OffsetDateTime.parse('2026-10-12T18:00:00Z');
+    const doneAt = OffsetDateTime.parse('2026-05-12T18:00:00Z');
     const painful = new RecordedWeightedExercise(
       punch,
       [
@@ -465,7 +465,7 @@ describe('injury mode', () => {
       'rehab-day',
       new SessionBlueprint('Push', [press, punch], ''),
       [painful],
-      LocalDate.parse('2026-10-12'),
+      LocalDate.parse('2026-05-12'),
       undefined,
       undefined,
     );
@@ -510,7 +510,7 @@ describe('injury mode', () => {
         undefined,
       );
     const service = makeInjuryService({
-      sessions: [day('b', '2026-10-14'), day('a', '2026-10-12')],
+      sessions: [day('b', '2026-05-14'), day('a', '2026-05-12')],
     });
     const session = service.hydrateSessionFromBlueprint(
       new SessionBlueprint('Push', [press], ''),
@@ -564,24 +564,24 @@ describe('injury mode', () => {
     }
 
     it('drops a step when the later of two same-day workouts stopped for pain', () => {
-      const earlier = day('a', '2026-10-12T08:00:00Z', 20, 1);
-      const later = day('b', '2026-10-12T18:00:00Z', 20, 8);
+      const earlier = day('a', '2026-05-12T08:00:00Z', 20, 1);
+      const later = day('b', '2026-05-12T18:00:00Z', 20, 8);
       expect(nextPress(makeInjuryService({ sessions: [later, earlier] }))).toBe(
         17.5,
       );
     });
 
     it('adds a step after two passed workouts at the same weight', () => {
-      const earlier = day('a', '2026-10-12T08:00:00Z', 20, 1);
-      const later = day('b', '2026-10-12T18:00:00Z', 20, 2);
+      const earlier = day('a', '2026-05-12T08:00:00Z', 20, 1);
+      const later = day('b', '2026-05-12T18:00:00Z', 20, 2);
       expect(nextPress(makeInjuryService({ sessions: [later, earlier] }))).toBe(
         22.5,
       );
     });
 
     it('drops a step when the next day was worse after the latest workout', () => {
-      const earlier = day('a', '2026-10-12T08:00:00Z', 20, 1);
-      const later = day('b', '2026-10-12T18:00:00Z', 20, 2);
+      const earlier = day('a', '2026-05-12T08:00:00Z', 20, 1);
+      const later = day('b', '2026-05-12T18:00:00Z', 20, 2);
       expect(
         nextPress(
           makeInjuryService({
@@ -593,8 +593,8 @@ describe('injury mode', () => {
     });
 
     it('holds the weight when only the earlier workout was worse the next day', () => {
-      const earlier = day('a', '2026-10-12T08:00:00Z', 20, 1);
-      const later = day('b', '2026-10-12T18:00:00Z', 20, 2);
+      const earlier = day('a', '2026-05-12T08:00:00Z', 20, 1);
+      const later = day('b', '2026-05-12T18:00:00Z', 20, 2);
       expect(
         nextPress(
           makeInjuryService({

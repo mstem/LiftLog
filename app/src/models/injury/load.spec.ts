@@ -25,7 +25,7 @@ const bp = new WeightedExerciseBlueprint(
   '',
 );
 const kg = (n: number) => new Weight(n, 'kilograms');
-const onset = LocalDate.parse('2026-09-25');
+const onset = LocalDate.parse('2026-04-25');
 let n = 0;
 function entry(
   date: string,
@@ -72,9 +72,9 @@ describe('injuryWeight', () => {
       };
     };
     const h = [
-      entry('2026-09-30', 20, [2, 3, 3]),
-      skipped('2026-10-02'),
-      skipped('2026-10-04'),
+      entry('2026-04-30', 20, [2, 3, 3]),
+      skipped('2026-05-02'),
+      skipped('2026-05-04'),
     ];
     expect(injuryWeight({ ...base, history: h }).equals(kg(20))).toBe(true);
   });
@@ -84,39 +84,39 @@ describe('injuryWeight', () => {
   });
 
   it('ignores recordings before the onset date', () => {
-    const h = [entry('2026-09-20', 40, [2, 2, 2])];
+    const h = [entry('2026-04-20', 40, [2, 2, 2])];
     expect(injuryWeight({ ...base, history: h }).equals(kg(20))).toBe(true);
   });
 
   it('keeps the weight after one passing session', () => {
-    const h = [entry('2026-09-30', 20, [2, 3, 3])];
+    const h = [entry('2026-04-30', 20, [2, 3, 3])];
     expect(injuryWeight({ ...base, history: h }).equals(kg(20))).toBe(true);
   });
 
   it('adds a step after two passing sessions at the same weight', () => {
     const h = [
-      entry('2026-09-30', 20, [2, 3, 3]),
-      entry('2026-10-02', 20, [2, 2, 3]),
+      entry('2026-04-30', 20, [2, 3, 3]),
+      entry('2026-05-02', 20, [2, 2, 3]),
     ];
     expect(injuryWeight({ ...base, history: h }).equals(kg(22.5))).toBe(true);
   });
 
   it('does not add again straight after a step', () => {
     const h = [
-      entry('2026-09-30', 20, [2, 3, 3]),
-      entry('2026-10-02', 20, [2, 2, 3]),
-      entry('2026-10-04', 22.5, [2, 2, 3]),
+      entry('2026-04-30', 20, [2, 3, 3]),
+      entry('2026-05-02', 20, [2, 2, 3]),
+      entry('2026-05-04', 22.5, [2, 2, 3]),
     ];
     expect(injuryWeight({ ...base, history: h }).equals(kg(22.5))).toBe(true);
   });
 
   it('drops a step when a set went over the limit', () => {
-    const h = [entry('2026-09-30', 20, [3, 6])];
+    const h = [entry('2026-04-30', 20, [3, 6])];
     expect(injuryWeight({ ...base, history: h }).equals(kg(17.5))).toBe(true);
   });
 
   it('drops a step when the next day was worse', () => {
-    const e = entry('2026-09-30', 20, [2, 2, 2]);
+    const e = entry('2026-04-30', 20, [2, 2, 2]);
     expect(
       injuryWeight({
         ...base,
@@ -128,27 +128,27 @@ describe('injuryWeight', () => {
 
   it('counts an unanswered pain prompt as a pass', () => {
     const h = [
-      entry('2026-09-30', 20, [undefined, undefined]),
-      entry('2026-10-02', 20, [undefined]),
+      entry('2026-04-30', 20, [undefined, undefined]),
+      entry('2026-05-02', 20, [undefined]),
     ];
     expect(injuryWeight({ ...base, history: h }).equals(kg(22.5))).toBe(true);
   });
 
   it('never goes below zero', () => {
-    const h = [entry('2026-09-30', 0, [7])];
+    const h = [entry('2026-04-30', 0, [7])];
     expect(injuryWeight({ ...base, history: h }).equals(kg(0))).toBe(true);
   });
   it('ignores a zero-set entry as if it were absent, without throwing', () => {
     const empty: InjuryHistoryEntry = {
       sessionId: 'empty',
-      date: LocalDate.parse('2026-10-03'),
+      date: LocalDate.parse('2026-05-03'),
       exercise: new RecordedWeightedExercise(bp, [], undefined),
     };
-    const h = [entry('2026-09-30', 20, [2, 2, 3]), empty];
+    const h = [entry('2026-04-30', 20, [2, 2, 3]), empty];
     expect(injuryWeight({ ...base, history: h }).equals(kg(20))).toBe(true);
     const twoPass = [
-      entry('2026-09-30', 20, [2, 3, 3]),
-      entry('2026-10-02', 20, [2, 2, 3]),
+      entry('2026-04-30', 20, [2, 3, 3]),
+      entry('2026-05-02', 20, [2, 2, 3]),
       empty,
     ];
     expect(injuryWeight({ ...base, history: twoPass }).equals(kg(22.5))).toBe(
@@ -158,8 +158,8 @@ describe('injuryWeight', () => {
 
   it('compares and steps in the carried unit when history is in pounds', () => {
     const h = [
-      entry('2026-09-30', 45, [2, 3, 3], 'pounds'),
-      entry('2026-10-02', 45, [2, 2, 3], 'pounds'),
+      entry('2026-04-30', 45, [2, 3, 3], 'pounds'),
+      entry('2026-05-02', 45, [2, 2, 3], 'pounds'),
     ];
     const w = injuryWeight({ ...base, history: h });
     expect(w.unit).toBe('kilograms');

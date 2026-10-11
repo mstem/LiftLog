@@ -241,8 +241,8 @@ describe('bests since injury', () => {
   }
 
   function buildState(status: 'active' | 'resolved') {
-    const before = pressSession(LocalDate.of(2026, 9, 20), 40);
-    const after = pressSession(LocalDate.of(2026, 10, 1), 20);
+    const before = pressSession(LocalDate.of(2026, 4, 20), 40);
+    const after = pressSession(LocalDate.of(2026, 5, 1), 20);
     return {
       storedSessions: {
         sessions: { [before.id]: before, [after.id]: after },
@@ -253,12 +253,12 @@ describe('bests since injury', () => {
           name: 'Shoulder',
           side: 'left',
           structures: [],
-          onsetDate: '2026-09-25',
+          onsetDate: '2026-04-25',
           painLimit: 3,
           firstCut: 1,
           status,
           screenFindings: undefined,
-          trackedFrom: '2026-09-25T00:00:00Z',
+          trackedFrom: '2026-04-25T00:00:00Z',
         },
       },
     } as never;

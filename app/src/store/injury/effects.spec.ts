@@ -6,6 +6,7 @@ import {
   hydrateInjuryState,
   initializeInjuryStateSlice,
   resolveInjury,
+  restoreInjuryState,
   setFlagOverride,
   setInjury,
 } from '@/store/injury';
@@ -35,7 +36,21 @@ describe('injury effects', () => {
       'hydrateInjuryState',
       hydrateInjuryState({ ...emptyInjuryState, isHydrated: true }),
     ],
+    ['restoreInjuryState', restoreInjuryState(emptyInjuryState)],
   ];
+
+  it('saves injury settings restored from a backup', async () => {
+    const setItem = vi.fn();
+    const bed = createAddEffectTestBed({
+      initialState: {
+        injury: { ...emptyInjuryState, isHydrated: true },
+      } as unknown as Partial<RootState>,
+      services: { keyValueStore: { setItem, getItem: vi.fn() } },
+    });
+    applyInjuryEffects(bed.addEffect);
+    await bed.dispatchHandled(restoreInjuryState(emptyInjuryState));
+    expect(setItem).toHaveBeenCalledWith('injury', expect.any(String));
+  });
 
   it.each(actions)(
     'regenerates upcoming workouts after %s',

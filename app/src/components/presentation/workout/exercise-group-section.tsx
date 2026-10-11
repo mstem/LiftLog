@@ -1,6 +1,8 @@
 import { AccordionItem } from '@/components/presentation/foundation/accordion-item';
 import { SurfaceText } from '@/components/presentation/foundation/surface-text';
 import { spacing, useAppTheme } from '@/hooks/useAppTheme';
+import { REHAB_GROUP } from '@/models/injury/rehab';
+import { useTranslate } from '@tolgee/react';
 import { ReactNode, useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { Icon } from 'react-native-paper';
@@ -25,6 +27,9 @@ export default function ExerciseGroupSection(props: {
     }
   }, [props.containsNext]);
   const { colors } = useAppTheme();
+  const { t } = useTranslate();
+  const label =
+    props.name === REHAB_GROUP ? t('injury.rehab.group') : props.name;
 
   return (
     <View>
@@ -32,7 +37,7 @@ export default function ExerciseGroupSection(props: {
         onPress={() => setIsExpanded((x) => !x)}
         accessibilityRole="button"
         accessibilityState={{ expanded: isExpanded }}
-        accessibilityLabel={props.name}
+        accessibilityLabel={label}
         testID={`exercise-group-toggle-${props.name}`}
       >
         <View
@@ -46,7 +51,7 @@ export default function ExerciseGroupSection(props: {
           }}
         >
           <SurfaceText font="text-base" weight="bold" style={{ flexShrink: 1 }}>
-            {props.name}
+            {label}
           </SurfaceText>
           <View
             style={{

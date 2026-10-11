@@ -18,6 +18,10 @@ const injurySlice = createSlice({
     hydrateInjuryState(_, action: PayloadAction<InjuryState>) {
       return action.payload;
     },
+    /** Replaces the injury settings with the ones from a restored backup. */
+    restoreInjuryState(_, action: PayloadAction<InjuryState>) {
+      return { ...action.payload, isHydrated: true };
+    },
     setInjury(state, action: PayloadAction<Injury | undefined>) {
       state.injury = action.payload;
     },
@@ -47,6 +51,7 @@ const injurySlice = createSlice({
 
 export const {
   hydrateInjuryState,
+  restoreInjuryState,
   setInjury,
   resolveInjury,
   setFlagOverride,

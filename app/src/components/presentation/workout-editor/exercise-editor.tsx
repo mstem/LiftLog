@@ -28,6 +28,7 @@ import { View } from 'react-native';
 import { Divider, List, SegmentedButtons, TextInput } from 'react-native-paper';
 import { match, P } from 'ts-pattern';
 import { ExerciseDescriptor } from '@/models/exercise-models';
+import { REHAB_GROUP } from '@/models/injury/rehab';
 import { FormRow } from '@/components/presentation/foundation/form-row';
 import {
   SegmentedList,
@@ -313,7 +314,11 @@ function SharedFieldsEditor({
           testID="exercise-group"
           label={t('plan.exercise_group.label')}
           style={{ marginBottom: spacing[2] }}
-          value={exercise.group ?? ''}
+          value={
+            exercise.group === REHAB_GROUP
+              ? t('injury.rehab.group')
+              : (exercise.group ?? '')
+          }
           onChangeText={(group) => updateExercise({ group })}
         />
       </FormRow>

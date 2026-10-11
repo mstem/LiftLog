@@ -5,6 +5,7 @@ import {
   defaultFirstCut,
   defaultPainLimit,
   Injury,
+  InjurySide,
   ScreenFindings,
   shoulderInjurySlug,
 } from '@/models/injury/injury';
@@ -16,7 +17,7 @@ import { T, useTranslate } from '@tolgee/react';
 import { Stack, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
-import { Chip, RadioButton, Text } from 'react-native-paper';
+import { Chip, RadioButton, SegmentedButtons, Text } from 'react-native-paper';
 import { useDispatch } from 'react-redux';
 
 type Answer = 'yes' | 'no' | 'unsure';
@@ -60,6 +61,8 @@ export default function InjurySelfScreen() {
     {},
   );
   const [structures, setStructures] = useState<string[] | undefined>();
+  // A fresh injury asks for the side; nothing about the user is preset.
+  const [side, setSide] = useState<InjurySide | undefined>();
 
   const isResult = step >= questions.length;
   const question = questions[step];
@@ -95,12 +98,13 @@ export default function InjurySelfScreen() {
       scapularSymptoms: toOptional(answers.scapularSymptoms),
       takenOn: today,
     };
+    if (!active && !side) return;
     const injury: Injury = active
       ? { ...active, structures: selected, screenFindings: findings }
       : {
           slug: shoulderInjurySlug,
           name: t('injury.name.default'),
-          side: 'right',
+          side: side!,
           onsetDate: today,
           structures: selected,
           painLimit: defaultPainLimit,
@@ -209,8 +213,27 @@ export default function InjurySelfScreen() {
                 </View>
               </View>
             )}
+            {!active && (
+              <View style={{ gap: spacing[2] }}>
+                <Text variant="labelLarge">
+                  <T keyName="injury.side" />
+                </Text>
+                <SegmentedButtons
+                  value={side ?? ''}
+                  onValueChange={(v) => setSide(v as InjurySide)}
+                  buttons={[
+                    { value: 'left', label: t('injury.side.left') },
+                    { value: 'right', label: t('injury.side.right') },
+                  ]}
+                />
+              </View>
+            )}
             <View style={{ flexDirection: 'row' }}>
-              <Button mode="contained" onPress={start}>
+              <Button
+                mode="contained"
+                disabled={!active && !side}
+                onPress={start}
+              >
                 {outcome?.kind === 'physio' ? (
                   <T keyName="injury.physio.continue" />
                 ) : (
