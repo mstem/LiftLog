@@ -442,4 +442,78 @@ describe('injury mode', () => {
       true,
     );
   });
+  it('drops a dumbbell rehab lift by 1 kg after a pain stop', () => {
+    const punch = blueprint('Supine punch', 3, 15).with({
+      group: REHAB_GROUP,
+    });
+    const doneAt = OffsetDateTime.parse('2026-10-12T18:00:00Z');
+    const painful = new RecordedWeightedExercise(
+      punch,
+      [
+        new PotentialSet(
+          new RecordedSet(15, doneAt, 7),
+          new Weight(5, 'kilograms'),
+        ),
+        new PotentialSet(undefined, new Weight(5, 'kilograms')),
+        new PotentialSet(undefined, new Weight(5, 'kilograms')),
+      ],
+      undefined,
+      true,
+    );
+    const past = new Session(
+      'rehab-day',
+      new SessionBlueprint('Push', [press, punch], ''),
+      [painful],
+      LocalDate.parse('2026-10-12'),
+      undefined,
+      undefined,
+    );
+    const service = makeInjuryService({ sessions: [past] });
+    const session = service.hydrateSessionFromBlueprint(
+      new SessionBlueprint('Push', [press], ''),
+      {},
+    );
+    const next = session.recordedExercises.find(
+      (x) => x.blueprint.name === 'Supine punch',
+    ) as RecordedWeightedExercise;
+    expect(next.potentialSets[0]!.weight.equals(new Weight(4, 'kilograms'))).toBe(
+      true,
+    );
+  });
+  it('leaves a bodyweight rehab lift where it is after two passed sessions', () => {
+    const slide = blueprint('Wall slide', 3, 15).with({ group: REHAB_GROUP });
+    const day = (id: string, date: string) =>
+      new Session(
+        id,
+        new SessionBlueprint('Push', [press, slide], ''),
+        [
+          new RecordedWeightedExercise(
+            slide,
+            Array.from(
+              { length: 3 },
+              () =>
+                new PotentialSet(
+                  new RecordedSet(15, OffsetDateTime.parse(`${date}T18:00:00Z`), 1),
+                  new Weight(0, 'kilograms'),
+                ),
+            ),
+            undefined,
+          ),
+        ],
+        LocalDate.parse(date),
+        undefined,
+        undefined,
+      );
+    const service = makeInjuryService({
+      sessions: [day('b', '2026-10-14'), day('a', '2026-10-12')],
+    });
+    const session = service.hydrateSessionFromBlueprint(
+      new SessionBlueprint('Push', [press], ''),
+      {},
+    );
+    const next = session.recordedExercises.find(
+      (x) => x.blueprint.name === 'Wall slide',
+    ) as RecordedWeightedExercise;
+    expect(next.potentialSets[0]!.weight.value.toNumber()).toBe(0);
+  });
 });

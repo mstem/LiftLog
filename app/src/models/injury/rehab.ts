@@ -21,32 +21,47 @@ export interface RehabExercise {
   /** library muscle names, for the exercise list */
   muscles: string[];
   equipment: string | null;
+  /**
+   * Weight step after a pain stop or two passed sessions, in the user's unit.
+   * Dumbbell lifts step by 1; bodyweight and band lifts are 0 (changed by hand).
+   */
+  increment: number;
 }
 
 const stretch = 'Cross-body posterior shoulder stretch';
 
 export const rehabExercises: RehabExercise[] = [
-  { name: 'Isometric abduction, wall', structures: ['supraspinatus'], sets: 3, reps: 10, notes: 'Press the back of the hand into a wall, 5 s holds.', source: 'Littlewood', muscles: ['shoulders'], equipment: 'body only' },
-  { name: 'Abduction 80 to 120 degrees, dumbbell', structures: ['supraspinatus', 'deltoid'], sets: 3, reps: 10, notes: 'Raise only through 80 to 120 degrees.', source: 'Littlewood', muscles: ['shoulders'], equipment: 'dumbbell' },
-  { name: 'Eccentric full can', structures: ['supraspinatus'], sets: 3, reps: 15, notes: 'Thumb up, lower over 3 s.', source: 'Holmgren', muscles: ['shoulders'], equipment: 'dumbbell' },
-  { name: 'Side-lying external rotation, dumbbell', structures: ['infraspinatus', 'teres minor', 'lower trapezius'], sets: 3, reps: 15, notes: '', source: 'Holmgren, Cools', muscles: ['shoulders'], equipment: 'dumbbell' },
-  { name: 'Banded eccentric external rotation', structures: ['infraspinatus', 'teres minor'], sets: 3, reps: 15, notes: 'Lower over 3 s.', source: 'Holmgren', muscles: ['shoulders'], equipment: 'bands' },
-  { name: 'Low row, isometric', structures: ['rhomboids', 'middle trapezius', 'lower trapezius'], sets: 3, reps: 20, notes: '', source: 'RoCTEx, Cools', muscles: ['middle back'], equipment: 'body only' },
-  { name: 'Push-up plus, elbows', structures: ['serratus anterior'], sets: 3, reps: 20, notes: 'From the elbows, push the shoulder blades apart at the top.', source: 'RoCTEx, Cools', muscles: ['chest', 'shoulders'], equipment: 'body only' },
-  { name: 'Supine punch', structures: ['serratus anterior'], sets: 3, reps: 15, notes: '', source: 'Cools', muscles: ['chest', 'shoulders'], equipment: 'dumbbell' },
-  { name: 'Wall slide', structures: ['serratus anterior', 'lower trapezius'], sets: 3, reps: 15, notes: '', source: 'Cools', muscles: ['shoulders', 'middle back'], equipment: 'body only' },
-  { name: 'Prone horizontal abduction with external rotation', structures: ['lower trapezius', 'middle trapezius'], sets: 3, reps: 15, notes: '', source: 'Cools', muscles: ['middle back', 'shoulders'], equipment: 'dumbbell' },
-  { name: 'Prone extension', structures: ['lower trapezius', 'middle trapezius'], sets: 3, reps: 15, notes: '', source: 'Cools', muscles: ['middle back'], equipment: 'dumbbell' },
-  { name: 'Side-lying forward flexion', structures: ['lower trapezius'], sets: 3, reps: 15, notes: '', source: 'Cools', muscles: ['shoulders'], equipment: 'dumbbell' },
-  { name: stretch, structures: ['posterior capsule'], sets: 3, reps: 1, notes: 'Hold 30 s.', source: 'Holmgren', muscles: ['shoulders'], equipment: 'body only' },
+  { name: 'Isometric abduction, wall', structures: ['supraspinatus'], sets: 3, reps: 10, notes: 'Press the back of the hand into a wall, 5 s holds.', source: 'Littlewood', muscles: ['shoulders'], equipment: 'body only', increment: 0 },
+  { name: 'Abduction 80 to 120 degrees, dumbbell', structures: ['supraspinatus', 'deltoid'], sets: 3, reps: 10, notes: 'Raise only through 80 to 120 degrees.', source: 'Littlewood', muscles: ['shoulders'], equipment: 'dumbbell', increment: 1 },
+  { name: 'Eccentric full can', structures: ['supraspinatus'], sets: 3, reps: 15, notes: 'Thumb up, lower over 3 s.', source: 'Holmgren', muscles: ['shoulders'], equipment: 'dumbbell', increment: 1 },
+  { name: 'Side-lying external rotation, dumbbell', structures: ['infraspinatus', 'teres minor', 'lower trapezius'], sets: 3, reps: 15, notes: '', source: 'Holmgren, Cools', muscles: ['shoulders'], equipment: 'dumbbell', increment: 1 },
+  { name: 'Banded eccentric external rotation', structures: ['infraspinatus', 'teres minor'], sets: 3, reps: 15, notes: 'Lower over 3 s.', source: 'Holmgren', muscles: ['shoulders'], equipment: 'bands', increment: 0 },
+  { name: 'Low row, isometric', structures: ['rhomboids', 'middle trapezius', 'lower trapezius'], sets: 3, reps: 20, notes: '', source: 'RoCTEx, Cools', muscles: ['middle back'], equipment: 'body only', increment: 0 },
+  { name: 'Push-up plus, elbows', structures: ['serratus anterior'], sets: 3, reps: 20, notes: 'From the elbows, push the shoulder blades apart at the top.', source: 'RoCTEx, Cools', muscles: ['chest', 'shoulders'], equipment: 'body only', increment: 0 },
+  { name: 'Supine punch', structures: ['serratus anterior'], sets: 3, reps: 15, notes: '', source: 'Cools', muscles: ['chest', 'shoulders'], equipment: 'dumbbell', increment: 1 },
+  { name: 'Wall slide', structures: ['serratus anterior', 'lower trapezius'], sets: 3, reps: 15, notes: '', source: 'Cools', muscles: ['shoulders', 'middle back'], equipment: 'body only', increment: 0 },
+  { name: 'Prone horizontal abduction with external rotation', structures: ['lower trapezius', 'middle trapezius'], sets: 3, reps: 15, notes: '', source: 'Cools', muscles: ['middle back', 'shoulders'], equipment: 'dumbbell', increment: 1 },
+  { name: 'Prone extension', structures: ['lower trapezius', 'middle trapezius'], sets: 3, reps: 15, notes: '', source: 'Cools', muscles: ['middle back'], equipment: 'dumbbell', increment: 1 },
+  { name: 'Side-lying forward flexion', structures: ['lower trapezius'], sets: 3, reps: 15, notes: '', source: 'Cools', muscles: ['shoulders'], equipment: 'dumbbell', increment: 1 },
+  { name: stretch, structures: ['posterior capsule'], sets: 3, reps: 1, notes: 'Hold 30 s.', source: 'Holmgren', muscles: ['shoulders'], equipment: 'body only', increment: 0 },
 ];
 
 function toBlueprint(x: RehabExercise): WeightedExerciseBlueprint {
   return new WeightedExerciseBlueprint(
     x.name, x.sets, x.reps,
-    new IncreaseAllEvenlyProgressiveOverload(BigNumber(0)),
+    new IncreaseAllEvenlyProgressiveOverload(BigNumber(x.increment)),
     Rest.short, false, `${x.notes} Source: ${x.source}.`.trim(), '', REHAB_GROUP,
   );
+}
+
+/**
+ * The step injury mode uses for a Rehab lift. Read from the overload amount,
+ * because weightIncrement turns a 0 into 2.5 and these lifts must stay put.
+ */
+export function rehabIncrement(x: WeightedExerciseBlueprint): BigNumber {
+  return x.progressiveOverload instanceof IncreaseAllEvenlyProgressiveOverload
+    ? x.progressiveOverload.amount
+    : BigNumber(0);
 }
 
 export function withRehabBlock(

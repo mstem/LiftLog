@@ -9,6 +9,7 @@ import {
 import {
   REHAB_GROUP,
   rehabExercises,
+  rehabIncrement,
   withRehabBlock,
 } from '@/models/injury/rehab';
 
@@ -56,5 +57,14 @@ describe('rehab block', () => {
   it('leaves a session with no weighted lifts alone', () => {
     const cardioOnly = new SessionBlueprint('Run', [], '');
     expect(withRehabBlock(cardioOnly, [])).toBe(cardioOnly);
+  });
+  it('steps dumbbell lifts by 1 kg and leaves bodyweight and band lifts manual', () => {
+    const out = withRehabBlock(push, []).exercises.slice(1);
+    for (const x of rehabExercises) {
+      const bp = out.find((b) => b.name === x.name) as WeightedExerciseBlueprint;
+      const expected = x.equipment === 'dumbbell' ? 1 : 0;
+      expect(x.increment).toBe(expected);
+      expect(rehabIncrement(bp).toNumber()).toBe(expected);
+    }
   });
 });

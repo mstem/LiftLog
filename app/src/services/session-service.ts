@@ -30,7 +30,11 @@ import { selectActiveInjury } from '@/store/injury';
 import { isShoulderLoaded } from '@/models/injury/flags';
 import { injuryWeight, InjuryHistoryEntry } from '@/models/injury/load';
 import { injuryEraStart } from '@/models/injury/injury';
-import { withRehabBlock, REHAB_GROUP } from '@/models/injury/rehab';
+import {
+  rehabIncrement,
+  withRehabBlock,
+  REHAB_GROUP,
+} from '@/models/injury/rehab';
 
 export class SessionService {
   constructor(
@@ -274,7 +278,10 @@ export class SessionService {
           history: [...historyFor(e)].reverse(),
           onsetDate,
           carried: seededWeight,
-          increment: e.progressiveOverload.weightIncrement,
+          increment:
+            e.group === REHAB_GROUP
+              ? rehabIncrement(e)
+              : e.progressiveOverload.weightIncrement,
           painLimit: injury.painLimit,
           firstCut: injury.firstCut,
           nextDayAnswers: $this.getState().injury?.nextDayAnswers ?? {},
