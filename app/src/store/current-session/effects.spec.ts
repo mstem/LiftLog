@@ -5,12 +5,17 @@ import {
   setCurrentSession,
   setIsHydrated,
   currentWorkoutSessionUpdated,
+  clearSetTimerNotification,
 } from '@/store/current-session';
 import { WorkoutMessage } from '@/models/workout-worker-messages';
 import { RootState } from '@/store/store';
 import { applyCurrentSessionEffects } from '@/store/current-session/effects';
 import { createAddEffectTestBed } from '@/utils/__test__/add-effect-testbed';
-import { EmptySession, Session } from '@/models/session-models';
+import {
+  EmptySession,
+  RecordedWeightedExercise,
+  Session,
+} from '@/models/session-models';
 import { setUpcomingSessions } from '@/store/program';
 import { RemoteData } from '@/models/remote';
 import {
@@ -506,6 +511,37 @@ describe('current-session effects', () => {
       );
 
       expect(broadcastTypes(testBed)).toEqual(['WorkoutEndedEvent']);
+    });
+
+    it('clears the rest alarm when a pain stop ends the last lift', async () => {
+      const testBed = bed();
+      const resting = started.with({
+        restTimerStartTime: OffsetDateTime.now(),
+      });
+      const press = resting.recordedExercises[0] as RecordedWeightedExercise;
+      const stopped = resting.withExercise(
+        0,
+        press.withSetPain(0, 7).withPainStop(5),
+      );
+      expect(resting.restTimerEndTime).toBeDefined();
+
+      await testBed.dispatchHandled(
+        currentWorkoutSessionUpdated({ before: resting, after: stopped }),
+      );
+
+      expect(
+        testBed.dispatchedActions.some(
+          (x) => x.type === clearSetTimerNotification.type,
+        ),
+      ).toBe(true);
+      const updated = testBed.dispatchedActions
+        .filter((x) => x.type === broadcastWorkoutEvent.type)
+        .map((x) => (x as ReturnType<typeof broadcastWorkoutEvent>).payload)
+        .find((x) => x.type === 'WorkoutUpdatedEvent');
+      expect(updated).toBeDefined();
+      expect(
+        updated && 'restTimerInfo' in updated ? updated.restTimerInfo : 'x',
+      ).toBeUndefined();
     });
 
     it('tells the worker to stand down on startup when nothing is in progress', async () => {

@@ -232,6 +232,7 @@
   "injury.onset": "Started",
   "injury.onset.future": "The start date can't be in the future.",
   "injury.pain.question": "Pain during that set?",
+  "injury.pain.skip": "Skip",
   "injury.pain.stopped": "Stopped for pain",
   "injury.pain_limit": "Pain limit",
   "injury.physio.body": "Your answers suggest seeing a physio before loading the shoulder.",

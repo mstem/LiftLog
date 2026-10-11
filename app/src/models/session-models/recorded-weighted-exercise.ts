@@ -23,6 +23,11 @@ export class RecordedWeightedExercise {
     readonly blueprint: WeightedExerciseBlueprint,
     readonly potentialSets: PotentialSet[],
     readonly notes: string | undefined,
+    /**
+     * Ended early because a set's pain went over the injury limit. The lift
+     * counts as finished with sets left open. Undefined when not stopped.
+     */
+    readonly stoppedForPain: boolean | undefined = undefined,
   ) {}
 
   static fromJSON(
@@ -32,6 +37,7 @@ export class RecordedWeightedExercise {
       WeightedExerciseBlueprint.fromJSON(json.blueprint),
       json.potentialSets.map((x) => PotentialSet.fromJSON(x)),
       json.notes,
+      json.stoppedForPain ? true : undefined,
     );
   }
 
@@ -70,6 +76,7 @@ export class RecordedWeightedExercise {
     return (
       this.blueprint.equals(other.blueprint) &&
       this.notes === other.notes &&
+      this.stoppedForPain === other.stoppedForPain &&
       this.potentialSets.length === other.potentialSets.length &&
       this.potentialSets.every((set, index) => {
         const otherSet = other.potentialSets[index];
@@ -87,6 +94,7 @@ export class RecordedWeightedExercise {
         ? (other.potentialSets ?? this.potentialSets)
         : this.potentialSets,
       'notes' in other ? other.notes : this.notes,
+      'stoppedForPain' in other ? other.stoppedForPain : this.stoppedForPain,
     );
   }
 
@@ -99,6 +107,7 @@ export class RecordedWeightedExercise {
   withNothingCompleted(): RecordedWeightedExercise {
     return this.with({
       notes: undefined,
+      stoppedForPain: undefined,
       potentialSets: this.potentialSets.map((ps) =>
         ps.with({ set: undefined }),
       ),
@@ -176,6 +185,7 @@ export class RecordedWeightedExercise {
       blueprint: this.blueprint.toJSON(),
       potentialSets: this.potentialSets.map((x) => x.toJSON()),
       notes: this.notes,
+      ...(this.stoppedForPain ? { stoppedForPain: true } : {}),
     };
   }
 
@@ -235,7 +245,10 @@ export class RecordedWeightedExercise {
   }
 
   get isComplete(): boolean {
-    return !this.potentialSets.some((x) => x.set === undefined);
+    return (
+      !!this.stoppedForPain ||
+      !this.potentialSets.some((x) => x.set === undefined)
+    );
   }
 
   /// <summary>
@@ -255,14 +268,21 @@ export class RecordedWeightedExercise {
     if (!ps?.set) {
       return this;
     }
-    return new RecordedWeightedExercise(
-      this.blueprint,
-      this.potentialSets.with(
+    return this.with({
+      potentialSets: this.potentialSets.with(
         setIndex,
         ps.with({ set: ps.set.with({ pain }) }),
       ),
-      this.notes,
-    );
+    });
+  }
+
+  /** Sets or clears stoppedForPain from the sets' pain against the limit */
+  withPainStop(painLimit: number): RecordedWeightedExercise {
+    const stopped =
+      this.stoppedForPainAt(painLimit) !== undefined ? true : undefined;
+    return stopped === this.stoppedForPain
+      ? this
+      : this.with({ stoppedForPain: stopped });
   }
 
   /** Index of the first set whose pain went over the limit, if any */

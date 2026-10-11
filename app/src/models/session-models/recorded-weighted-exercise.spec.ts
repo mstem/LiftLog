@@ -175,3 +175,53 @@ describe('pain through rep edits', () => {
     expect(edited.potentialSets[0]!.set!.pain).toBe(5);
   });
 });
+
+describe('stopped for pain', () => {
+  const now = tick();
+  const kg = new Weight(20, 'kilograms');
+  const done = (pain?: number) =>
+    new PotentialSet(new RecordedSet(8, now, pain), kg);
+  const open = () => new PotentialSet(undefined, kg);
+  const exerciseOf = (sets: PotentialSet[]) =>
+    new RecordedWeightedExercise(makeWeightedBlueprint(), sets, undefined);
+
+  it('counts as complete with open sets once stopped', () => {
+    const ex = exerciseOf([done(7), open(), open()]);
+    expect(ex.isComplete).toBe(false);
+    expect(ex.withPainStop(5).isComplete).toBe(true);
+    expect(ex.withPainStop(5).stoppedForPain).toBe(true);
+  });
+
+  it('clears the stop when no set is over the limit', () => {
+    const stopped = exerciseOf([done(7), open(), open()]).withPainStop(5);
+    const lowered = stopped.withSetPain(0, 4).withPainStop(5);
+    expect(lowered.stoppedForPain).toBeUndefined();
+    expect(lowered.isComplete).toBe(false);
+    const unticked = stopped.withRepCount(0, undefined, tick()).withPainStop(5);
+    expect(unticked.stoppedForPain).toBeUndefined();
+  });
+
+  it('keeps the flag through with, withSetPain and a JSON round-trip', () => {
+    const stopped = exerciseOf([done(7), open()]).withPainStop(5);
+    expect(stopped.withSetPain(0, 8).stoppedForPain).toBe(true);
+    expect(stopped.with({ notes: 'x' }).stoppedForPain).toBe(true);
+    expect(
+      RecordedWeightedExercise.fromJSON(stopped.toJSON()).stoppedForPain,
+    ).toBe(true);
+  });
+
+  it('leaves the flag out of JSON when not stopped', () => {
+    expect('stoppedForPain' in exerciseOf([done()]).toJSON()).toBe(false);
+  });
+
+  it('is part of equality', () => {
+    const ex = exerciseOf([done(7), open()]);
+    expect(ex.equals(ex.withPainStop(5))).toBe(false);
+    expect(ex.withPainStop(5).equals(ex.withPainStop(5))).toBe(true);
+  });
+
+  it('withNothingCompleted clears it', () => {
+    const stopped = exerciseOf([done(7), open()]).withPainStop(5);
+    expect(stopped.withNothingCompleted().stoppedForPain).toBeUndefined();
+  });
+});

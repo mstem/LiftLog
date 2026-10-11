@@ -6,7 +6,8 @@ import { answerNextDay, selectActiveInjury } from '@/store/injury';
 import { selectSessions } from '@/store/stored-sessions';
 import { OffsetDateTime } from '@js-joda/core';
 import { useTranslate } from '@tolgee/react';
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
+import { useFocusEffect } from 'expo-router';
 import { Dialog, Portal } from 'react-native-paper';
 import { useDispatch } from 'react-redux';
 
@@ -19,6 +20,9 @@ export function NextDayCheckDialog() {
   const answers = useAppSelector((x) => x.injury.nextDayAnswers);
   const overrides = useAppSelector((x) => x.injury.flagOverrides);
   const [dismissed, setDismissed] = useState(false);
+  // Refreshed on focus so a session crossing 12 hours prompts without a restart
+  const [now, setNow] = useState(() => OffsetDateTime.now());
+  useFocusEffect(useCallback(() => setNow(OffsetDateTime.now()), []));
 
   const pending = useMemo(
     () =>
@@ -27,9 +31,9 @@ export function NextDayCheckDialog() {
         injury,
         answers,
         overrides,
-        now: OffsetDateTime.now(),
+        now,
       }),
-    [sessions, injury, answers, overrides],
+    [sessions, injury, answers, overrides, now],
   );
 
   const answer = (value: NextDayAnswer) => {

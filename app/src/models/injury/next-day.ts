@@ -7,8 +7,9 @@ import { REHAB_GROUP } from '@/models/injury/rehab';
 const minimumHours = 12;
 
 /**
- * The most recent finished session since onset that held a pain-tracked lift
- * with a ticked set, has no next-day answer, and ended at least 12 hours ago.
+ * The most recent session since onset with a ticked pain-tracked lift, when it
+ * has no next-day answer yet and its last tracked set was 12 or more hours ago.
+ * Older sessions are never asked about.
  */
 export function pendingNextDayCheck(args: {
   sessions: Session[];
@@ -22,28 +23,34 @@ export function pendingNextDayCheck(args: {
     return undefined;
   }
   const onset = LocalDate.parse(injury.onsetDate);
-  const candidates = args.sessions
-    .filter((s) => !s.date.isBefore(onset) && !args.answers[s.id])
-    .map((s) => {
-      const tracked = s.recordedExercises.filter(
-        (x): x is RecordedWeightedExercise =>
-          x instanceof RecordedWeightedExercise &&
-          (x.blueprint.group === REHAB_GROUP ||
-            isShoulderLoaded(x.blueprint.name, args.overrides)) &&
-          x.potentialSets.some((p) => p.set),
-      );
-      const last = tracked
-        .flatMap((x) => x.potentialSets.map((p) => p.set?.completionDateTime))
-        .filter((t): t is OffsetDateTime => !!t)
-        .sort((a, b) => a.compareTo(b))
-        .pop();
-      return { s, last };
-    })
+  const latest = args.sessions
+    .filter((s) => !s.date.isBefore(onset))
+    .map((s) => ({ s, last: lastTrackedSetTime(s, args.overrides) }))
+    .filter((x): x is { s: Session; last: OffsetDateTime } => !!x.last)
+    .sort((a, b) => b.last.compareTo(a.last))[0];
+  if (
+    !latest ||
+    args.answers[latest.s.id] ||
+    Duration.between(latest.last, args.now).toHours() < minimumHours
+  ) {
+    return undefined;
+  }
+  return latest.s;
+}
+
+function lastTrackedSetTime(
+  session: Session,
+  overrides: Record<string, boolean>,
+): OffsetDateTime | undefined {
+  return session.recordedExercises
     .filter(
-      (x): x is { s: Session; last: OffsetDateTime } =>
-        !!x.last &&
-        Duration.between(x.last, args.now).toHours() >= minimumHours,
+      (x): x is RecordedWeightedExercise =>
+        x instanceof RecordedWeightedExercise &&
+        (x.blueprint.group === REHAB_GROUP ||
+          isShoulderLoaded(x.blueprint.name, overrides)),
     )
-    .sort((a, b) => b.last.compareTo(a.last));
-  return candidates[0]?.s;
+    .flatMap((x) => x.potentialSets.map((p) => p.set?.completionDateTime))
+    .filter((t): t is OffsetDateTime => !!t)
+    .sort((a, b) => a.compareTo(b))
+    .pop();
 }

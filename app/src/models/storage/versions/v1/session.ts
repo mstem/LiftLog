@@ -54,6 +54,7 @@ export interface RecordedWeightedExerciseJSON {
   blueprint: WeightedExerciseBlueprintJSON;
   potentialSets: PotentialSetJSON[];
   notes?: string | undefined;
+  stoppedForPain?: boolean | undefined;
 }
 
 export interface RecordedSetJSON {

@@ -151,4 +151,29 @@ describe('pendingNextDayCheck', () => {
       }),
     ).toBe(newer);
   });
+
+  it('does not fall back to an older unanswered session when the latest is answered', () => {
+    const older = session('old', '2026-10-03', [press], '2026-10-03T18:00:00Z');
+    const newer = session('new', '2026-10-05', [press]);
+    expect(
+      pendingNextDayCheck({
+        ...base,
+        answers: { new: 'worse' },
+        sessions: [older, newer],
+        now: hoursAfter(13),
+      }),
+    ).toBeUndefined();
+  });
+
+  it('does not fall back to an older session when the latest is under 12 hours old', () => {
+    const older = session('old', '2026-10-03', [press], '2026-10-03T18:00:00Z');
+    const newer = session('new', '2026-10-05', [press]);
+    expect(
+      pendingNextDayCheck({
+        ...base,
+        sessions: [older, newer],
+        now: hoursAfter(11),
+      }),
+    ).toBeUndefined();
+  });
 });

@@ -247,6 +247,15 @@ export function applyCurrentSessionEffects(addEffect: AddEffectFn) {
     ) {
       dispatch(notifySetTimer());
     }
+    // A rest that ends with nothing left to do (a lift stopped for pain was the
+    // last unfinished one) must not leave its alarm scheduled
+    if (
+      previousValue?.restTimerEndTime &&
+      currentValue &&
+      !currentValue.restTimerEndTime
+    ) {
+      dispatch(clearSetTimerNotification());
+    }
     if (isInProgress && currentValue) {
       dispatch(
         broadcastWorkoutEvent({

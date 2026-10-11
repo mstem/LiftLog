@@ -238,6 +238,7 @@ export default function SessionComponent(props: {
               isShoulderLoaded(item.blueprint.name, flagOverrides))
           }
           painLimit={injury?.painLimit}
+          askPain={props.target === 'workoutSession'}
           toStartNext={session.nextExercise === item}
           updateExercise={(ex) =>
             updateSession((s) => s.withExercise(index, ex))

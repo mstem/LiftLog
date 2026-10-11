@@ -28,6 +28,8 @@ interface WeightedExerciseProps {
   backgroundColor?: string;
   painTracked?: boolean;
   painLimit?: number;
+  /** Ask for pain after a set is ticked; only in the live workout */
+  askPain?: boolean;
 
   timeProvider: () => OffsetDateTime;
   updateExercise: (ex: RecordedWeightedExercise) => void;
@@ -53,10 +55,15 @@ export default function WeightedExercise(props: WeightedExerciseProps) {
   // Set index awaiting a pain score, open only right after a set is ticked
   const [painSetIndex, setPainSetIndex] = useState<number | undefined>();
   const askPainFor = (setIndex: number) => {
-    if (props.painTracked) {
+    if (props.painTracked && props.askPain) {
       setPainSetIndex(setIndex);
     }
   };
+  // Keeps stoppedForPain in step with the sets' pain after any set change
+  const withPainStop = (ex: RecordedWeightedExercise) =>
+    props.painTracked && props.painLimit !== undefined
+      ? ex.withPainStop(props.painLimit)
+      : ex;
 
   const [prFlash, setPrFlash] = useState<PersonalRecordFlashState | undefined>(
     undefined,
@@ -247,10 +254,12 @@ export default function WeightedExercise(props: WeightedExerciseProps) {
                   setPendingReps((pending) => ({ ...pending, [index]: reps }));
                 }
                 updateExercise(
-                  recordedExercise.withRepCount(
-                    index,
-                    undefined,
-                    timeProvider(),
+                  withPainStop(
+                    recordedExercise.withRepCount(
+                      index,
+                      undefined,
+                      timeProvider(),
+                    ),
                   ),
                 );
                 resetSetTimer();
@@ -266,7 +275,7 @@ export default function WeightedExercise(props: WeightedExerciseProps) {
                   timeProvider(),
                 );
                 clearPendingReps(index);
-                updateExercise(newExercise);
+                updateExercise(withPainStop(newExercise));
                 if (
                   reps !== undefined &&
                   (previousReps === undefined || reps > previousReps)
@@ -321,11 +330,13 @@ export default function WeightedExercise(props: WeightedExerciseProps) {
         visible={painSetIndex !== undefined}
         onPick={(pain) => {
           if (painSetIndex !== undefined) {
-            updateExercise(recordedExercise.withSetPain(painSetIndex, pain));
+            updateExercise(
+              withPainStop(recordedExercise.withSetPain(painSetIndex, pain)),
+            );
           }
           setPainSetIndex(undefined);
         }}
-        onDismiss={() => setPainSetIndex(undefined)}
+        onSkip={() => setPainSetIndex(undefined)}
       />
     </ExerciseSection>
   );
