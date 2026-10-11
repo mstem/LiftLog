@@ -1,4 +1,6 @@
 import FullHeightScrollView from '@/components/layout/full-height-scroll-view';
+import ConfirmationDialog from '@/components/presentation/foundation/confirmation-dialog';
+import { usePreventNavigate } from '@/hooks/usePreventNavigate';
 import Button from '@/components/presentation/foundation/gesture-wrappers/button';
 import IconButton from '@/components/presentation/foundation/gesture-wrappers/icon-button';
 import { spacing } from '@/hooks/useAppTheme';
@@ -6,12 +8,12 @@ import { NormalizedName } from '@/models/blueprint-models';
 import { isShoulderLoaded } from '@/models/injury/flags';
 import { Injury } from '@/models/injury/injury';
 import { RootState, useAppSelector } from '@/store';
-import { resolveInjury, setFlagOverride, setInjury } from '@/store/injury';
+import { setFlagOverride, setInjury } from '@/store/injury';
 import { selectActiveProgram } from '@/store/program';
 import { LocalDate } from '@js-joda/core';
 import { T, useTranslate } from '@tolgee/react';
-import { Stack, useRouter } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
+import { Stack, useNavigation, useRouter } from 'expo-router';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { View } from 'react-native';
 import {
   Chip,
@@ -67,9 +69,12 @@ function Stepper(props: {
 function InjuryForm({ injury }: { injury: Injury }) {
   const { t } = useTranslate();
   const dispatch = useDispatch();
-  const { push } = useRouter();
+  const { push, back } = useRouter();
+  const navigation = useNavigation();
   const [draft, setDraft] = useState(injury);
   const [newStructure, setNewStructure] = useState('');
+  const [leaveOpen, setLeaveOpen] = useState(false);
+  const [discarding, setDiscarding] = useState(false);
 
   useEffect(() => setDraft(injury), [injury]);
 
@@ -90,14 +95,53 @@ function InjuryForm({ injury }: { injury: Injury }) {
     setNewStructure('');
   };
 
-  const save = () => {
-    const pending = newStructure.trim().toLowerCase();
-    const structures =
+  const pending = newStructure.trim().toLowerCase();
+  const edited: Injury = {
+    ...draft,
+    name: draft.name.trim(),
+    structures:
       pending && !draft.structures.includes(pending)
         ? [...draft.structures, pending]
-        : draft.structures;
-    dispatch(setInjury({ ...draft, name: draft.name.trim(), structures }));
+        : draft.structures,
+  };
+  const isValid = edited.name !== '' && !onsetInFuture;
+  const isDirty = JSON.stringify(edited) !== JSON.stringify(injury);
+
+  const save = () => {
+    dispatch(setInjury(edited));
     setNewStructure('');
+  };
+
+  // Leaving saves valid edits. Invalid ones ask before they are thrown away.
+  const latest = useRef({ isDirty, isValid, edited });
+  latest.current = { isDirty, isValid, edited };
+  useEffect(
+    () =>
+      navigation.addListener('beforeRemove', () => {
+        const { isDirty, isValid, edited } = latest.current;
+        if (isDirty && isValid) {
+          dispatch(setInjury(edited));
+        }
+      }),
+    [navigation, dispatch],
+  );
+  usePreventNavigate(isDirty && !isValid && !discarding, () =>
+    setLeaveOpen(true),
+  );
+  useEffect(() => {
+    if (discarding) {
+      back();
+    }
+  }, [discarding, back]);
+
+  const markResolved = () =>
+    dispatch(setInjury({ ...(isValid ? edited : injury), status: 'resolved' }));
+
+  const rerunScreen = () => {
+    if (isDirty) {
+      save();
+    }
+    push('/settings/injury/screen');
   };
 
   return (
@@ -206,22 +250,38 @@ function InjuryForm({ injury }: { injury: Injury }) {
         </Text>
       </View>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing[2] }}>
-        <Button
-          mode="contained"
-          disabled={onsetInFuture || draft.name.trim() === ''}
-          onPress={save}
-        >
+        <Button mode="contained" disabled={!isValid} onPress={save}>
           <T keyName="generic.save.button" />
         </Button>
-        <Button mode="outlined" onPress={() => push('/settings/injury/screen')}>
-          <T keyName="injury.rerun_screen" />
-        </Button>
-        {injury.status === 'active' && (
-          <Button mode="outlined" onPress={() => dispatch(resolveInjury())}>
-            <T keyName="injury.mark_resolved" />
+        {injury.status === 'active' ? (
+          <>
+            <Button mode="outlined" disabled={!isValid} onPress={rerunScreen}>
+              <T keyName="injury.rerun_screen" />
+            </Button>
+            <Button mode="outlined" onPress={markResolved}>
+              <T keyName="injury.mark_resolved" />
+            </Button>
+          </>
+        ) : (
+          <Button
+            mode="outlined"
+            onPress={() => push('/settings/injury/screen')}
+          >
+            <T keyName="injury.start" />
           </Button>
         )}
       </View>
+      <ConfirmationDialog
+        open={leaveOpen}
+        headline={t('injury.leave.confirm.title')}
+        textContent={t('injury.leave.confirm.body')}
+        okText={t('injury.leave.confirm.discard.button')}
+        onCancel={() => setLeaveOpen(false)}
+        onOk={() => {
+          setLeaveOpen(false);
+          setDiscarding(true);
+        }}
+      />
     </View>
   );
 }
