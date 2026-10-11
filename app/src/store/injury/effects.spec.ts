@@ -4,6 +4,7 @@ import { applyInjuryEffects } from '@/store/injury/effects';
 import {
   answerNextDay,
   hydrateInjuryState,
+  initializeInjuryStateSlice,
   resolveInjury,
   setFlagOverride,
   setInjury,
@@ -48,4 +49,19 @@ describe('injury effects', () => {
       ).toHaveLength(1);
     },
   );
+
+  it('still hydrates when storage cannot be read, so the app does not hang', async () => {
+    const bed = createAddEffectTestBed({
+      services: {
+        keyValueStore: {
+          getItem: vi.fn().mockRejectedValue(new Error('disk')),
+        },
+      },
+    });
+    applyInjuryEffects(bed.addEffect);
+    await bed.dispatchHandled(initializeInjuryStateSlice());
+    expect(
+      bed.getDispatchedAction(hydrateInjuryState).payload.isHydrated,
+    ).toBe(true);
+  });
 });

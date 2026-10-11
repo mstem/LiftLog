@@ -15,12 +15,15 @@ const storageKey = 'injury';
 export function applyInjuryEffects(addEffect: AddEffectFn) {
   addEffect(
     initializeInjuryStateSlice,
-    async (_, { dispatch, extra: { keyValueStore } }) => {
-      dispatch(
-        hydrateInjuryState(
-          parseInjuryState(await keyValueStore.getItem(storageKey)),
-        ),
-      );
+    async (_, { dispatch, extra: { keyValueStore, logger } }) => {
+      // The app waits for this slice, so a storage error must still hydrate.
+      let stored: string | undefined;
+      try {
+        stored = await keyValueStore.getItem(storageKey);
+      } catch (e) {
+        logger.error('Failed to load injury settings', e);
+      }
+      dispatch(hydrateInjuryState(parseInjuryState(stored)));
     },
   );
   addEffect(
