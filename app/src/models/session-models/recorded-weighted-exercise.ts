@@ -134,7 +134,12 @@ export class RecordedWeightedExercise {
   ): RecordedWeightedExercise {
     return this.withSet(setIndex, (s) =>
       s.with({
-        set: reps === undefined ? undefined : new RecordedSet(reps, time),
+        set:
+          reps === undefined
+            ? undefined
+            : s.set
+              ? s.set.with({ repsCompleted: reps, completionDateTime: time })
+              : new RecordedSet(reps, time),
       }),
     );
   }

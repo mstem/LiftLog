@@ -156,3 +156,22 @@ describe('pain on sets', () => {
     expect(ex.stoppedForPainAt(6)).toBeUndefined();
   });
 });
+
+describe('pain through rep edits', () => {
+  it('keeps pain when the reps of a completed set change', () => {
+    const t0 = tick();
+    const ex = new RecordedWeightedExercise(
+      makeWeightedBlueprint(),
+      [
+        new PotentialSet(
+          new RecordedSet(8, t0, 5),
+          new Weight(20, 'kilograms'),
+        ),
+      ],
+      undefined,
+    );
+    const edited = ex.withRepCount(0, 6, t0.plusSeconds(30));
+    expect(edited.potentialSets[0]!.set!.repsCompleted).toBe(6);
+    expect(edited.potentialSets[0]!.set!.pain).toBe(5);
+  });
+});
