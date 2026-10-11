@@ -4,7 +4,7 @@ Date: 2026-10-11. Status: draft for review.
 
 ## Problem
 
-Matt has an active right rotator cuff injury, in place since about 2026-09-25, and the shoulder blade may be involved. LiftLog keeps serving full Push/Pull/Legs sessions at pre-injury weights: Push and Pull ran on 2026-09-30 and a barbell squat on 2026-10-07. Personal bests compare every set against numbers he cannot lift right now. Injury mode makes LiftLog program around an injury until it is resolved.
+A lifter with an active shoulder injury keeps getting full Push/Pull/Legs sessions at pre-injury weights from LiftLog. Personal bests compare every set against numbers that cannot be lifted right now. Injury mode makes LiftLog program around an injury until it is resolved.
 
 This is part 1 of 3. Part 2 syncs the injury with the health app through the lifelog server. Part 3 adds a heat pack card to hitlist on rehab days. Part 1 works on its own with an injury entered in LiftLog.
 
@@ -43,16 +43,18 @@ Out: sync with health or lifelog (part 2), the hitlist card (part 3), injuries o
 A new Redux slice `injury`, following the pattern in `app/src/store/settings/`, persisted as JSON through `app/src/services/key-value-store.ts`:
 
 ```
-{ slug, name, side: 'left' | 'right', structures: string[], onsetDate, painLimit: 5, firstCut: 0.5, status: 'active' | 'resolved', screenFindings }
+{ slug, name, side: 'left' | 'right', structures: string[], onsetDate, painLimit: 5, firstCut: 0.5, status: 'active' | 'resolved', screenFindings, trackedFrom }
 ```
 
-Settings gets an Injury mode row: turn it on, enter or edit the injury, and mark it resolved. Only one injury is active at a time.
+`trackedFrom` is when injury mode was turned on. Injury-era history is work done on or after the onset date and after `trackedFrom`, so workouts logged between onset and turning the mode on still get the first cut. Injuries stored before this field existed are read with the start of the onset day.
+
+Settings gets an Injury mode row: turn it on, enter or edit the injury, and mark it resolved. Only one injury is active at a time. Edits are saved when leaving the screen. Once an injury is resolved, starting injury mode again begins a fresh injury dated today; the shoulder-loaded overrides are kept.
 
 ### 2. Self-screen
 
 The screen runs when injury mode is first turned on, and can be re-run from settings. Every page states that this is a screen, not a diagnosis, and that a physio's assessment comes first.
 
-1. Red flags: trauma followed by weakness or a sudden inability to lift the arm; fever or a hot, swollen joint; unexplained weight loss or a history of cancer. Any yes ends the flow with "see a clinician now" and leaves injury mode off.
+1. Red flags: trauma followed by weakness or a sudden inability to lift the arm; fever or a hot, swollen joint; unexplained weight loss or a history of cancer. Any yes ends the flow with "see a clinician now" and leaves injury mode off. On a re-run over an active injury, injury mode stays on and the message says so, because turning it off would restore full loads.
 2. Self-checks, each with a short instruction:
    - Painful arc: pain between about 60° and 120° when raising the arm sideways.
    - Drop arm: does the arm drop when lowered slowly from overhead?
@@ -71,7 +73,7 @@ The heuristic seed flags a lift when its name contains overhead, military, shoul
 
 All of this lives in `app/src/services/session-service.ts`, `getNextExercise`, and applies only while injury mode is active.
 
-- A flagged lift with no injury-era recording gets the carried-forward weight × `firstCut`, rounded to the lift's increment.
+- A flagged lift with no injury-era recording gets the carried-forward weight × `firstCut`, rounded down to the lift's increment.
 - A flagged lift with injury-era recordings starts from its last injury-era weight, adjusted:
   - If the last session's next-day check said "worse", or any of its sets went over `painLimit`, drop one step.
   - If the last two sessions both passed, add one step.
@@ -79,7 +81,7 @@ All of this lives in `app/src/services/session-service.ts`, `getNextExercise`, a
 - A step is the lift's `progressiveOverload.weightIncrement` (every overload type has one; defaults to 2.5).
 - Unflagged lifts behave as they do today.
 
-**Pain tap.** After each completed set of a flagged lift, the workout screen asks for pain from 0 to 10. The answer is stored on `RecordedSet` as an optional `pain`, which needs a storage version bump under `app/src/models/storage/versions`. A set above `painLimit` ends the lift for that session: its remaining sets are marked stopped, not failed, and `app/src/models/roll-over.ts` must not roll them forward.
+**Pain tap.** After each completed set of a flagged lift, the workout screen asks for pain from 0 to 10. The answer is stored on `RecordedSet` as an optional `pain`: optional fields on the stored JSON, no migration. A set above `painLimit` ends the lift for that session: its remaining sets are marked stopped, not failed, and `app/src/models/roll-over.ts` must not roll them forward.
 
 **Next-day check.** On the first app open at least 12 hours after a session with flagged lifts, one prompt asks: "Is your shoulder worse than before that session?" The answer is stored in the injury slice, keyed by session id. If the prompt is unanswered, the session counts as passed only for its in-session pain.
 
@@ -103,7 +105,7 @@ Thirteen exercises are added to the library, each tagged with target structures 
 | Side-lying forward flexion | lower trapezius | 3×15 | Cools |
 | Cross-body posterior shoulder stretch | posterior capsule | 3×30 s | Holmgren |
 
-While injury mode is active, each gym session gets a Rehab block at the end. The block holds the exercises whose structures overlap the injury's `structures`, plus the stretch. If no structures are set, it holds all thirteen. Rehab lifts follow the same pain and progression rule. "Rehab done" is derived: a session with any exercise in group `Rehab` that has a ticked set. Nothing is stored.
+While injury mode is active, each gym session gets a Rehab block at the end. The block holds the exercises whose structures overlap the injury's `structures`, plus the stretch. If no structures are set, it holds all thirteen. Rehab lifts follow the same pain and progression rule. Their step is 1 for dumbbell lifts; bodyweight and band lifts have no step and are changed by hand. "Rehab done" is derived: a session with any exercise in group `Rehab` that has a ticked set. Nothing is stored.
 
 ### 6. Bests
 

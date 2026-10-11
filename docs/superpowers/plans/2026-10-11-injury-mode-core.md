@@ -99,7 +99,7 @@ export interface Injury {
   name: string;
   side: InjurySide;
   structures: string[];
-  /** ISO local date, e.g. 2026-09-25 */
+  /** ISO local date, e.g. 2026-01-05 */
   onsetDate: string;
   painLimit: number;
   firstCut: number;
@@ -179,11 +179,11 @@ import {
 } from '@/models/injury/injury';
 
 const cuff: Injury = {
-  slug: 'rotator-cuff',
+  slug: 'shoulder',
   name: 'Rotator cuff',
   side: 'right',
   structures: ['supraspinatus'],
-  onsetDate: '2026-09-25',
+  onsetDate: '2026-01-05',
   painLimit: 5,
   firstCut: 0.5,
   status: 'active',
@@ -226,7 +226,7 @@ describe('injury persistence', () => {
   it('fills defaults for an injury saved without newer fields', () => {
     const parsed = parseInjuryState(
       JSON.stringify({
-        injury: { slug: 'x', name: 'X', side: 'left', onsetDate: '2026-09-25' },
+        injury: { slug: 'x', name: 'X', side: 'left', onsetDate: '2026-01-05' },
       }),
     );
     expect(parsed.injury).toMatchObject({
@@ -697,7 +697,7 @@ const bp = new WeightedExerciseBlueprint(
   new IncreaseAllEvenlyProgressiveOverload(BigNumber(2.5)), Rest.medium, false, '', '',
 );
 const kg = (n: number) => new Weight(n, 'kilograms');
-const onset = LocalDate.parse('2026-09-25');
+const onset = LocalDate.parse('2026-01-05');
 let n = 0;
 function entry(date: string, weight: number, pains: (number | undefined)[]): InjuryHistoryEntry {
   return {
@@ -721,36 +721,36 @@ describe('injuryWeight', () => {
   });
 
   it('ignores recordings before the onset date', () => {
-    const h = [entry('2026-09-20', 40, [2, 2, 2])];
+    const h = [entry('2026-01-01', 40, [2, 2, 2])];
     expect(injuryWeight({ ...base, history: h }).equals(kg(20))).toBe(true);
   });
 
   it('keeps the weight after one passing session', () => {
-    const h = [entry('2026-09-30', 20, [2, 3, 3])];
+    const h = [entry('2026-01-10', 20, [2, 3, 3])];
     expect(injuryWeight({ ...base, history: h }).equals(kg(20))).toBe(true);
   });
 
   it('adds a step after two passing sessions at the same weight', () => {
-    const h = [entry('2026-09-30', 20, [2, 3, 3]), entry('2026-10-02', 20, [2, 2, 3])];
+    const h = [entry('2026-01-10', 20, [2, 3, 3]), entry('2026-01-12', 20, [2, 2, 3])];
     expect(injuryWeight({ ...base, history: h }).equals(kg(22.5))).toBe(true);
   });
 
   it('does not add again straight after a step', () => {
     const h = [
-      entry('2026-09-30', 20, [2, 3, 3]),
-      entry('2026-10-02', 20, [2, 2, 3]),
-      entry('2026-10-04', 22.5, [2, 2, 3]),
+      entry('2026-01-10', 20, [2, 3, 3]),
+      entry('2026-01-12', 20, [2, 2, 3]),
+      entry('2026-01-14', 22.5, [2, 2, 3]),
     ];
     expect(injuryWeight({ ...base, history: h }).equals(kg(22.5))).toBe(true);
   });
 
   it('drops a step when a set went over the limit', () => {
-    const h = [entry('2026-09-30', 20, [3, 6])];
+    const h = [entry('2026-01-10', 20, [3, 6])];
     expect(injuryWeight({ ...base, history: h }).equals(kg(17.5))).toBe(true);
   });
 
   it('drops a step when the next day was worse', () => {
-    const e = entry('2026-09-30', 20, [2, 2, 2]);
+    const e = entry('2026-01-10', 20, [2, 2, 2]);
     expect(
       injuryWeight({ ...base, history: [e], nextDayAnswers: { [e.sessionId]: 'worse' } })
         .equals(kg(17.5)),
@@ -758,12 +758,12 @@ describe('injuryWeight', () => {
   });
 
   it('counts an unanswered pain prompt as a pass', () => {
-    const h = [entry('2026-09-30', 20, [undefined, undefined]), entry('2026-10-02', 20, [undefined])];
+    const h = [entry('2026-01-10', 20, [undefined, undefined]), entry('2026-01-12', 20, [undefined])];
     expect(injuryWeight({ ...base, history: h }).equals(kg(22.5))).toBe(true);
   });
 
   it('never goes below zero', () => {
-    const h = [entry('2026-09-30', 0, [7])];
+    const h = [entry('2026-01-10', 0, [7])];
     expect(injuryWeight({ ...base, history: h }).equals(kg(0))).toBe(true);
   });
 });
@@ -1051,8 +1051,8 @@ function makeInjuryService(opts: {
   overrides?: Record<string, boolean>;
 }) {
   const injury: Injury = {
-    slug: 'rotator-cuff', name: 'Rotator cuff', side: 'right', structures: [],
-    onsetDate: '2026-09-25', painLimit: 5, firstCut: 0.5, status: 'active',
+    slug: 'shoulder', name: 'Rotator cuff', side: 'right', structures: [],
+    onsetDate: '2026-01-05', painLimit: 5, firstCut: 0.5, status: 'active',
     screenFindings: undefined, ...opts.injury,
   };
   const getState = (() =>
@@ -1172,7 +1172,7 @@ describe('injury mode', () => {
 **Interfaces:**
 - Produces: `selectWeightedExercisePersonalBests` keeps its signature but counts only sessions dated on or after the active injury's `onsetDate` when one exists. New export `selectArchivedWeightedExerciseBests(state): { name: string; best: WeightedExercisePersonalBests }[]` returns all-time bests sorted by name, and an empty list when no injury is active.
 
-- [ ] **Step 1: Write the failing tests.** Follow the existing spec file's state-building helper (read the top of `index.spec.ts`). Add an `injury` key to the state with an active injury dated `2026-09-25`, two sessions of `Standing Military Press` (2026-09-20 at 40 kg and 2026-10-01 at 20 kg), and assert:
+- [ ] **Step 1: Write the failing tests.** Follow the existing spec file's state-building helper (read the top of `index.spec.ts`). Add an `injury` key to the state with an active injury dated `2026-01-05`, two sessions of `Standing Military Press` (2026-01-01 at 40 kg and 2026-01-11 at 20 kg), and assert:
   - `selectWeightedExercisePersonalBests(state, undefined)(pressBlueprint)?.maxWeight` equals 20 kg.
   - With the injury `resolved`, it equals 40 kg.
   - `selectArchivedWeightedExerciseBests(state)` contains `{ name: 'Standing Military Press', best.maxWeight 40 kg }` when active, and `[]` when resolved.
