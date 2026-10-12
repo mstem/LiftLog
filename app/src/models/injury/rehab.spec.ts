@@ -8,6 +8,7 @@ import {
 } from '@/models/blueprint-models';
 import {
   REHAB_GROUP,
+  groupFromInput,
   rehabExercises,
   rehabIncrement,
   withRehabBlock,
@@ -40,9 +41,9 @@ describe('rehab block', () => {
       'Wall slide',
       'Cross-body posterior shoulder stretch',
     ]);
-    expect(
-      out.exercises.slice(1).every((x) => x.group === REHAB_GROUP),
-    ).toBe(true);
+    expect(out.exercises.slice(1).every((x) => x.group === REHAB_GROUP)).toBe(
+      true,
+    );
   });
 
   it('appends all 13 when no structures are set', () => {
@@ -61,10 +62,26 @@ describe('rehab block', () => {
   it('steps dumbbell lifts by 1 kg and leaves bodyweight and band lifts manual', () => {
     const out = withRehabBlock(push, []).exercises.slice(1);
     for (const x of rehabExercises) {
-      const bp = out.find((b) => b.name === x.name) as WeightedExerciseBlueprint;
+      const bp = out.find(
+        (b) => b.name === x.name,
+      ) as WeightedExerciseBlueprint;
       const expected = x.equipment === 'dumbbell' ? 1 : 0;
       expect(x.increment).toBe(expected);
       expect(rehabIncrement(bp).toNumber()).toBe(expected);
     }
+  });
+});
+
+describe('groupFromInput', () => {
+  it('keeps the reserved id when the rehab label is typed back', () => {
+    expect(groupFromInput('Rehab', true, 'Rehab')).toBe(REHAB_GROUP);
+  });
+
+  it('makes an ordinary group of any other text', () => {
+    expect(groupFromInput('Rehabs', true, 'Rehab')).toBe('Rehabs');
+  });
+
+  it('leaves a group the user named Rehab as plain text', () => {
+    expect(groupFromInput('Rehab', false, 'Rehab')).toBe('Rehab');
   });
 });

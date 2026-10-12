@@ -241,9 +241,15 @@ export class SessionService {
                 new Weight(0, $this.getDefaultWeightUnit()),
               ),
           );
-      // Weight before overload and adjust-by-reps: the injury cut starts here.
-      const seededWeight =
-        potentialSets[0]?.weight ?? new Weight(0, $this.getDefaultWeightUnit());
+      // Heaviest set before overload and adjust-by-reps: the injury cut
+      // starts here, the same basis the load rule uses for later sessions.
+      const seededWeight = potentialSets.length
+        ? Weight.max(
+            ...potentialSets.map((x) =>
+              x.weight.convertTo(potentialSets[0]!.weight.unit),
+            ),
+          )
+        : new Weight(0, $this.getDefaultWeightUnit());
       let newExercise = new RecordedWeightedExercise(
         e,
         potentialSets,

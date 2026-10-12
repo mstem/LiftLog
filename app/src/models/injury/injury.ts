@@ -42,6 +42,11 @@ export interface InjuryState {
   flagOverrides: Record<string, boolean>;
   /** session id -> answer to "worse than before that session?" */
   nextDayAnswers: Record<string, NextDayAnswer>;
+  /**
+   * Set when stored settings could not be read at startup. Saving is held
+   * back until the next start so the unread settings are not overwritten.
+   */
+  saveBlocked?: boolean;
 }
 
 export const emptyInjuryState: InjuryState = {
@@ -109,6 +114,6 @@ export function injuryEraStart(
 }
 
 export function serializeInjuryState(state: InjuryState): string {
-  const { isHydrated: _, ...rest } = state;
+  const { isHydrated: _, saveBlocked: __, ...rest } = state;
   return JSON.stringify(rest);
 }

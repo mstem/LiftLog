@@ -59,6 +59,16 @@ const base = {
 };
 
 describe('injuryWeight', () => {
+  it('never adds load to a lift done with no added weight', () => {
+    const h = [
+      entry('2026-04-30', 0, [2, 3, 3]),
+      entry('2026-05-02', 0, [2, 2, 3]),
+    ];
+    expect(
+      injuryWeight({ ...base, carried: kg(0), history: h }).value.toNumber(),
+    ).toBe(0);
+  });
+
   it('ignores sessions where nothing was ticked', () => {
     const skipped = (date: string): InjuryHistoryEntry => {
       const e = entry(date, 20, [undefined]);

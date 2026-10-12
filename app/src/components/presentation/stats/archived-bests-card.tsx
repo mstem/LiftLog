@@ -41,7 +41,7 @@ export function ArchivedBestsCard() {
               style={{ color: colors.onSurfaceVariant }}
             >
               {[
-                best.maxWeight?.shortLocaleFormat(0),
+                best.maxWeight?.shortLocaleFormat(),
                 best.maxReps !== undefined
                   ? t('injury.archive.reps', { reps: best.maxReps })
                   : undefined,

@@ -285,6 +285,19 @@ export class RecordedWeightedExercise {
       : this.with({ stoppedForPain: stopped });
   }
 
+  /**
+   * Whether a set is closed off by a pain stop: a set after the stop that
+   * has not been done. Done sets stay editable so they can be corrected.
+   */
+  isSetLockedForPain(setIndex: number, painLimit: number): boolean {
+    const stoppedAt = this.stoppedForPainAt(painLimit);
+    return (
+      stoppedAt !== undefined &&
+      setIndex > stoppedAt &&
+      !this.potentialSets[setIndex]?.set
+    );
+  }
+
   /** Index of the first set whose pain went over the limit, if any */
   stoppedForPainAt(painLimit: number): number | undefined {
     const i = this.potentialSets.findIndex(

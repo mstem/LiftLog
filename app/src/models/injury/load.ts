@@ -73,6 +73,11 @@ export function injuryWeight(args: {
     const lower = base.value.minus(increment);
     return base.with({ value: BigNumber.max(lower, 0) });
   }
+  // A lift done with no added weight (dips, push-ups) is never loaded up
+  // automatically while injured; adding weight is the user's call.
+  if (base.value.isZero()) {
+    return base;
+  }
   const prev = era[era.length - 2];
   if (
     prev &&

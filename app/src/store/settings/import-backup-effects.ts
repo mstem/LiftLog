@@ -268,7 +268,13 @@ async function readInjuryBackup(
     const row = await db.getFirstAsync<{ payload: string }>(
       `SELECT payload FROM ${injuryBackupTable} WHERE id = 1`,
     );
-    return row ? parseInjuryState(row.payload) : undefined;
+    if (!row) {
+      return undefined;
+    }
+    // An unreadable entry leaves the current settings alone, the same as a
+    // backup with no entry at all.
+    JSON.parse(row.payload);
+    return parseInjuryState(row.payload);
   } catch {
     return undefined;
   }

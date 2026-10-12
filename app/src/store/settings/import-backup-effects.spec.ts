@@ -180,6 +180,37 @@ describe('import-backup-effects', () => {
     testBed.expectNotDispatched(restoreInjuryState);
   });
 
+  it('ignores an unreadable injury entry in a sqlite backup', async () => {
+    const fixture = await readFile(
+      resolve(__dirname, '../../utils/__test__/export.liftlogbackup.sqlite.gz'),
+    );
+    const db = await deserializeDatabaseAsync(gunzipSync(fixture));
+    await db.execAsync(
+      'CREATE TABLE injury_state (id INTEGER PRIMARY KEY, payload TEXT NOT NULL)',
+    );
+    await db.runAsync(
+      'INSERT INTO injury_state (id, payload) VALUES (1, ?)',
+      '{"injury": {"onsetDa',
+    );
+    const bytes = gzipSync(await db.serializeAsync());
+    await db.closeAsync();
+    const testBed = createAddEffectTestBed({
+      services: {
+        filePickerService: {
+          pickFile: vi.fn().mockResolvedValue({ bytes }),
+        },
+        tolgee: { t: (s: string) => s },
+      },
+    });
+    addImportBackupEffects(testBed.addEffect);
+
+    await testBed.dispatchHandled(importData());
+    await testBed.dispatchHandled(testBed.getDispatchedAction(importDataSql));
+
+    const dispatchedImport = testBed.getDispatchedAction(importBackupData);
+    expect(dispatchedImport.payload.injury).toBeUndefined();
+  });
+
   it('reads the injury settings out of a sqlite backup', async () => {
     const fixture = await readFile(
       resolve(__dirname, '../../utils/__test__/export.liftlogbackup.sqlite.gz'),

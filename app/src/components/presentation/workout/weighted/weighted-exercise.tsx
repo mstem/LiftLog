@@ -169,7 +169,9 @@ export default function WeightedExercise(props: WeightedExerciseProps) {
       ? recordedExercise.stoppedForPainAt(props.painLimit)
       : undefined;
   const isSetLocked = (setIndex: number) =>
-    props.isReadonly || (stoppedAt !== undefined && setIndex > stoppedAt);
+    props.isReadonly ||
+    (stoppedAt !== undefined &&
+      recordedExercise.isSetLockedForPain(setIndex, props.painLimit!));
 
   const headerStyle = {
     color: colors.onSurfaceVariant,

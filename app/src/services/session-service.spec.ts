@@ -374,6 +374,29 @@ describe('injury mode', () => {
     expect(session.recordedExercises).toHaveLength(1);
   });
 
+  it('cuts from the heaviest set of a ramped lift', () => {
+    const service = makeInjuryService({});
+    const ramped = new RecordedWeightedExercise(
+      press,
+      [40, 50, 60].map(
+        (kg) =>
+          new PotentialSet(
+            new RecordedSet(press.repsPerSet, tick()),
+            new Weight(kg, 'kilograms'),
+          ),
+      ),
+      undefined,
+    );
+    const session = service.hydrateSessionFromBlueprint(
+      new SessionBlueprint('Push', [press], ''),
+      { [keyed(press)]: ramped },
+    );
+    const p = session.recordedExercises[0] as RecordedWeightedExercise;
+    expect(p.potentialSets.map((x) => x.weight.value.toNumber())).toEqual([
+      30, 30, 30,
+    ]);
+  });
+
   it('cuts from the pre-overload weight', () => {
     const service = makeInjuryService({});
     const session = service.hydrateSessionFromBlueprint(

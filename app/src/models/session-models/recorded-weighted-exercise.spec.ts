@@ -1,6 +1,12 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { Weight } from '@/models/weight';
-import { Rest } from '@/models/blueprint-models';
+import BigNumber from 'bignumber.js';
+import { OffsetDateTime } from '@js-joda/core';
+import {
+  IncreaseAllEvenlyProgressiveOverload,
+  Rest,
+  WeightedExerciseBlueprint,
+} from '@/models/blueprint-models';
 import {
   PotentialSet,
   RecordedSet,
@@ -223,5 +229,41 @@ describe('stopped for pain', () => {
   it('withNothingCompleted clears it', () => {
     const stopped = exerciseOf([done(7), open()]).withPainStop(5);
     expect(stopped.withNothingCompleted().stoppedForPain).toBeUndefined();
+  });
+});
+
+describe('isSetLockedForPain', () => {
+  const blueprint = new WeightedExerciseBlueprint(
+    'Standing Military Press',
+    3,
+    8,
+    new IncreaseAllEvenlyProgressiveOverload(BigNumber(2.5)),
+    Rest.medium,
+    false,
+    '',
+    '',
+  );
+  const kg20 = new Weight(20, 'kilograms');
+  // Sets 1 and 2 ticked, then set 1 rated 8 after the fact; set 3 not done.
+  const exercise = new RecordedWeightedExercise(
+    blueprint,
+    [
+      new PotentialSet(new RecordedSet(8, OffsetDateTime.now(), 8), kg20),
+      new PotentialSet(new RecordedSet(8, OffsetDateTime.now()), kg20),
+      new PotentialSet(undefined, kg20),
+    ],
+    undefined,
+  );
+
+  it('keeps a set ticked after the stop editable', () => {
+    expect(exercise.isSetLockedForPain(1, 5)).toBe(false);
+  });
+
+  it('locks an undone set after the stop', () => {
+    expect(exercise.isSetLockedForPain(2, 5)).toBe(true);
+  });
+
+  it('locks nothing under the limit', () => {
+    expect(exercise.isSetLockedForPain(2, 8)).toBe(false);
   });
 });

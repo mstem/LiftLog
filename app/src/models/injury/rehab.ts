@@ -15,6 +15,19 @@ import { ExerciseDescriptor } from '@/models/exercise-models';
  */
 export const REHAB_GROUP = 'injury-mode:rehab';
 
+/**
+ * Group typed into the exercise editor's group box, which shows the rehab
+ * block by its label. Typing back to that label keeps the reserved id; any
+ * other text is an ordinary group.
+ */
+export function groupFromInput(
+  text: string,
+  startedAsRehab: boolean,
+  rehabLabel: string,
+): string {
+  return startedAsRehab && text === rehabLabel ? REHAB_GROUP : text;
+}
+
 export interface RehabExercise {
   name: string;
   structures: string[];
