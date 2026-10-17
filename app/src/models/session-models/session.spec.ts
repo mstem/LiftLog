@@ -865,6 +865,8 @@ describe('pain-stopped lifts', () => {
     expect(sessionOf([press, row, curl]).nextExercise).toBe(press);
     const session = sessionOf([press.withPainStop(5), row, curl]);
     expect(session.nextExercise).toBe(row);
+  });
+});
 
 describe('workoutClockStart', () => {
   const blueprint = createSessionBlueprint([
