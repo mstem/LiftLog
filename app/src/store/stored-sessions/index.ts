@@ -265,6 +265,10 @@ export const migrateExerciseWeights = createAction('migrateExerciseWeights');
 
 /** Renames a lift everywhere it is named, so its history follows it. */
 export const renameExercise = createAction<ExerciseRename>('renameExercise');
+/** Reschedules (or cancels) the 1st-of-the-month report for this month. */
+export const refreshMonthlyReportNotification = createAction(
+  'refreshMonthlyReportNotification',
+);
 export const checkIfWeightMigrationRequired = createAction(
   'checkIfWeightMigrationRequired',
 );
