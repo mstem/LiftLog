@@ -31,7 +31,6 @@ import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { Divider, List, SegmentedButtons, TextInput } from 'react-native-paper';
 import IconButton from '@/components/presentation/foundation/gesture-wrappers/icon-button';
-import { useDispatch } from 'react-redux';
 import RenameExerciseDialog from '@/components/presentation/workout-editor/rename-exercise-dialog';
 import { renameExercise } from '@/store/stored-sessions';
 import { match, P } from 'ts-pattern';
