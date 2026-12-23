@@ -38,3 +38,20 @@ export function repsBefore(
   }
   return undefined;
 }
+
+/**
+ * What an unticked set's REPS cell shows, and what its checkmark logs: the
+ * reps of the nearest set ticked above it today, else last time's reps for
+ * this set, else the target.
+ */
+export function placeholderReps({
+  repsAbove,
+  lastTimeReps,
+  targetReps,
+}: {
+  repsAbove: number | undefined;
+  lastTimeReps: number | undefined;
+  targetReps: number;
+}): number {
+  return repsAbove ?? lastTimeReps ?? targetReps;
+}
