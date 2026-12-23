@@ -221,7 +221,7 @@ function toBlueprint(x: RehabExercise): WeightedExerciseBlueprint {
     new IncreaseAllEvenlyProgressiveOverload(BigNumber(x.increment)),
     Rest.short,
     false,
-    `${x.notes} Source: ${x.source}.`.trim(),
+    x.notes,
     '',
     REHAB_GROUP,
   );
@@ -412,8 +412,33 @@ export function rehabDescriptors(): ExerciseDescriptor[] {
     mechanic: 'isolation',
     equipment: x.equipment,
     muscles: x.muscles,
-    instructions:
-      `${x.notes} Targets: ${x.structures.join(', ')}. Source: ${x.source}.`.trim(),
+    instructions: rehabInstructions(x),
     category: 'strength',
   }));
+}
+
+function rehabInstructions(x: RehabExercise): string {
+  return `${x.notes} Targets: ${x.structures.join(', ')}.`.trim();
+}
+
+/**
+ * Rehab library entries an older build saved with the source on the end, with
+ * it taken off. Only entries still holding the exact text that build wrote
+ * change, so instructions the user rewrote stay as they are.
+ */
+export function withoutRehabSources(
+  saved: Record<string, ExerciseDescriptor>,
+): Record<string, ExerciseDescriptor> {
+  const byName = new Map(rehabExercises.map((x) => [x.name.toLowerCase(), x]));
+  const changed: Record<string, ExerciseDescriptor> = {};
+  for (const [id, entry] of Object.entries(saved)) {
+    const x = byName.get(entry.name.toLowerCase());
+    if (
+      x &&
+      entry.instructions === `${rehabInstructions(x)} Source: ${x.source}.`
+    ) {
+      changed[id] = { ...entry, instructions: rehabInstructions(x) };
+    }
+  }
+  return changed;
 }
