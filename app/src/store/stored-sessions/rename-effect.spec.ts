@@ -295,6 +295,7 @@ describe('library renames at startup', () => {
     workout?: boolean;
     notes?: Record<string, string>;
     stored?: Record<string, string>;
+    library?: string[];
   }) {
     const kv = new Map(Object.entries(hydrated.stored ?? {}));
     const suspendedRow = makeWeightedBlueprint('Suspended Row');
@@ -309,6 +310,9 @@ describe('library renames at startup', () => {
             'Suspended Row': descriptor('Suspended Row'),
             'TRX Row': descriptor('TRX Row'),
             'Suspended Fallout': descriptor('Suspended Fallout'),
+            ...Object.fromEntries(
+              (hydrated.library ?? []).map((x) => [x, descriptor(x)]),
+            ),
           },
         },
         program: { isHydrated: hydrated.plans, savedPrograms: {} },
@@ -373,15 +377,44 @@ describe('library renames at startup', () => {
   it('runs once: a later lift given an old name keeps it', async () => {
     const bed = startupBed({ sessions: true, plans: true });
     await bed.dispatchHandled(setProgramIsHydrated(true));
-    expect(bed.kv.get('LibraryRenamesDone')).toBe('1');
+    expect(bed.kv.get('LibraryRenamesDone')).toBe('2');
 
     const later = startupBed({
       sessions: true,
       plans: true,
-      stored: { LibraryRenamesDone: '1' },
+      library: ['Butterfly'],
+      stored: { LibraryRenamesDone: '2' },
     });
     await later.dispatchHandled(setProgramIsHydrated(true));
     later.expectNotDispatched(renameExercise);
+  });
+
+  it('renames Butterfly to Chest Fly (Machine)', async () => {
+    const bed = startupBed({
+      sessions: true,
+      plans: true,
+      library: ['Butterfly'],
+    });
+    await bed.dispatchHandled(setProgramIsHydrated(true));
+
+    expect(
+      bed.dispatchedActions.filter(renameExercise.match).map((x) => x.payload),
+    ).toContainEqual({ from: 'Butterfly', to: 'Chest Fly (Machine)' });
+  });
+
+  it('runs only the newer renames on an install that did the TRX ones', async () => {
+    const bed = startupBed({
+      sessions: true,
+      plans: true,
+      library: ['Butterfly'],
+      stored: { LibraryRenamesDone: '1' },
+    });
+    await bed.dispatchHandled(setProgramIsHydrated(true));
+
+    expect(
+      bed.dispatchedActions.filter(renameExercise.match).map((x) => x.payload),
+    ).toEqual([{ from: 'Butterfly', to: 'Chest Fly (Machine)' }]);
+    expect(bed.kv.get('LibraryRenamesDone')).toBe('2');
   });
 
   it('waits until the plans have loaded', async () => {
