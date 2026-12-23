@@ -26,6 +26,7 @@ import {
   upsertSavedPlans,
 } from '@/store/program';
 import {
+  builtInsAlreadyAdded,
   libraryRenameRounds,
   pendingLibraryRenames,
 } from '@/models/library-renames';
@@ -115,8 +116,9 @@ export function applyStoredSessionsEffects(addEffect: AddEffectFn) {
         ),
         {},
       );
+      const alreadyAdded = builtInsAlreadyAdded(builtinExercisesAddedInThePast);
       const builtInExercisesNotAlreadyAdded = builtInExerciseList
-        .filter((x) => !builtinExercisesAddedInThePast.includes(x.name))
+        .filter((x) => !alreadyAdded.has(x.name))
         .reduce(
           (a, b) => {
             a[b.name] = {

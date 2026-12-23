@@ -40,3 +40,21 @@ export function pendingLibraryRenames(
     .flat()
     .filter((x) => present.has(new NormalizedName(x.from).toString()));
 }
+
+/**
+ * The built-in names to treat as already added, given the ones an install has
+ * added before. A built-in that moved to a new name counts as added when its
+ * old name was: the rename round carries the user's entry over (or leaves it
+ * deleted), so the new name must not arrive as a second, fresh entry.
+ */
+export function builtInsAlreadyAdded(
+  addedInThePast: Iterable<string>,
+): Set<string> {
+  const added = new Set(addedInThePast);
+  for (const rename of libraryRenames.flat()) {
+    if (added.has(rename.from)) {
+      added.add(rename.to);
+    }
+  }
+  return added;
+}
