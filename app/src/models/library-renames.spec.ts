@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { libraryRenames, pendingLibraryRenames } from './library-renames';
+import {
+  builtInsAlreadyAdded,
+  libraryRenames,
+  pendingLibraryRenames,
+} from './library-renames';
 
 describe('libraryRenames', () => {
   it('folds the Suspended lifts into the TRX set, then names the fly machine', () => {
@@ -33,5 +37,19 @@ describe('pendingLibraryRenames after earlier rounds', () => {
     expect(pendingLibraryRenames(['Suspended Row', 'Butterfly'], 1)).toEqual([
       { from: 'Butterfly', to: 'Chest Fly (Machine)' },
     ]);
+  });
+});
+
+describe('builtInsAlreadyAdded', () => {
+  it('counts a renamed built-in as added when its old name was', () => {
+    expect(builtInsAlreadyAdded(['Butterfly', 'Squat'])).toEqual(
+      new Set(['Butterfly', 'Squat', 'Chest Fly (Machine)']),
+    );
+  });
+
+  it('leaves the new name out when the old one was never added', () => {
+    expect(builtInsAlreadyAdded(['Squat']).has('Chest Fly (Machine)')).toBe(
+      false,
+    );
   });
 });
