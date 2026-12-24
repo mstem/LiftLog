@@ -1,3 +1,4 @@
+import ConfirmationDialog from '@/components/presentation/foundation/confirmation-dialog';
 import SessionComponent from '@/components/smart/session-component';
 import SessionMoreMenuComponent from '@/components/smart/session-more-menu-component';
 import { useAppSelector, useAppSelectorWithArg } from '@/store';
@@ -7,6 +8,8 @@ import {
 } from '@/store/current-session';
 import { Stack, useRouter } from 'expo-router';
 import { useKeepAwake } from 'expo-keep-awake';
+import { useFinishConfirmation } from '@/hooks/useFinishConfirmation';
+import { useTranslate } from '@tolgee/react';
 import { useEffect, useState } from 'react';
 import { useDispatch } from 'react-redux';
 
@@ -43,6 +46,8 @@ export default function Index() {
       dismissTo('/');
     }
   };
+  const finishConfirmation = useFinishConfirmation(save);
+  const { t } = useTranslate();
   useEffect(() => {
     if (!session && !postWorkoutSessionId) {
       dismissTo('/');
@@ -58,7 +63,19 @@ export default function Index() {
           title: session?.blueprint.name ?? 'Workout',
         }}
       />
-      <SessionMoreMenuComponent target="workoutSession" save={save} />
+      <SessionMoreMenuComponent
+        target="workoutSession"
+        save={finishConfirmation.ask}
+      />
+      <ConfirmationDialog
+        open={finishConfirmation.open}
+        headline={t('workout.finish.confirm.title')}
+        textContent={null}
+        okText={t('generic.finish.button')}
+        cancelText={t('workout.finish.keep_going.button')}
+        onOk={finishConfirmation.confirm}
+        onCancel={finishConfirmation.keepGoing}
+      />
       <SessionComponent
         target="workoutSession"
         showBodyweight={showBodyweight}

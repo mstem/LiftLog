@@ -534,6 +534,7 @@
   "workout.edit_workouts.button": "Edit workouts",
   "workout.finish.confirm.title": "Finish workout?",
   "workout.finish.incomplete.body": "You have not filled out all exercises, are you sure you'd like to finish?",
+  "workout.finish.keep_going.button": "Keep going",
   "workout.freeform.title": "Freeform workout",
   "workout.swap_exercise.button": "Swap",
   "workout.swap_exercise.title": "Swap {name}",
