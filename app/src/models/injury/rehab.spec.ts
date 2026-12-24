@@ -11,8 +11,10 @@ import {
   PAUSED_GROUP,
   REHAB_GROUP,
   groupFromInput,
+  rehabDescriptors,
   rehabExercises,
   rehabIncrement,
+  withoutRehabSources,
   withPullLiftsPaused,
   withRehabBlock,
 } from '@/models/injury/rehab';
@@ -125,6 +127,36 @@ describe('rehab block', () => {
       expect(x.increment).toBe(expected);
       expect(rehabIncrement(bp).toNumber()).toBe(expected);
     }
+  });
+});
+
+describe('rehab copy', () => {
+  it('shows no source on the rehab lifts in a workout', () => {
+    const notes = withRehabBlock(push, [])
+      .exercises.filter((x) => x.group === REHAB_GROUP)
+      .map((x) => x.notes);
+    expect(notes.length).toBe(13);
+    expect(notes.filter((x) => x.includes('Source'))).toEqual([]);
+  });
+
+  it('shows no source in the rehab library entries', () => {
+    expect(
+      rehabDescriptors().filter((x) => x.instructions.includes('Source')),
+    ).toEqual([]);
+  });
+
+  it('takes the source off rehab library entries saved by older builds', () => {
+    const saved = {
+      a: {
+        ...rehabDescriptors()[0]!,
+        instructions: `${rehabDescriptors()[0]!.instructions} Source: ${rehabExercises[0]!.source}.`,
+      },
+      b: {
+        ...rehabDescriptors()[1]!,
+        instructions: 'My own words. Source: me.',
+      },
+    };
+    expect(withoutRehabSources(saved)).toEqual({ a: rehabDescriptors()[0] });
   });
 });
 
