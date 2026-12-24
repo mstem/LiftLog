@@ -54,7 +54,7 @@ import {
   sessionsSchema,
 } from '@/db/schema';
 import { NormalizedName } from '@/models/blueprint-models';
-import { rehabDescriptors } from '@/models/injury/rehab';
+import { rehabDescriptors, withoutRehabSources } from '@/models/injury/rehab';
 import { skiDescriptors } from '@/models/ski-prep';
 import { homeDescriptors } from '@/models/home-mode';
 import { eq, sql } from 'drizzle-orm';
@@ -150,9 +150,15 @@ export function applyStoredSessionsEffects(addEffect: AddEffectFn) {
         }
       }
 
+      const rehabWithoutSources = withoutRehabSources(savedExercises);
+      Object.entries(rehabWithoutSources).forEach(([id, exercise]) => {
+        dispatch(updateExercise({ id, exercise }));
+      });
+
       const currentExercises = Object.entries({
         ...builtInExercisesNotAlreadyAdded,
         ...savedExercises,
+        ...rehabWithoutSources,
       }).sort((a, b) => a[1].name.localeCompare(b[1].name));
 
       Object.entries(builtInExercisesNotAlreadyAdded).forEach(([id, ex]) => {
