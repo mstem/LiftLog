@@ -25,7 +25,11 @@ import {
   setIsHydrated as setProgramIsHydrated,
   upsertSavedPlans,
 } from '@/store/program';
-import { pendingLibraryRenames } from '@/models/library-renames';
+import {
+  builtInsAlreadyAdded,
+  libraryRenameRounds,
+  pendingLibraryRenames,
+} from '@/models/library-renames';
 import { ProgramBlueprint } from '@/models/blueprint-models';
 import {
   renameInProgram,
@@ -112,8 +116,9 @@ export function applyStoredSessionsEffects(addEffect: AddEffectFn) {
         ),
         {},
       );
+      const alreadyAdded = builtInsAlreadyAdded(builtinExercisesAddedInThePast);
       const builtInExercisesNotAlreadyAdded = builtInExerciseList
-        .filter((x) => !builtinExercisesAddedInThePast.includes(x.name))
+        .filter((x) => !alreadyAdded.has(x.name))
         .reduce(
           (a, b) => {
             a[b.name] = {
@@ -278,8 +283,12 @@ export function applyStoredSessionsEffects(addEffect: AddEffectFn) {
         return;
       }
       libraryRenamesChecked = true;
-      // Once only: a lift given an old name later is the user's own choice
-      if ((await keyValueStore.getItem(libraryRenamesDoneKey)) === '1') {
+      // Each round once only: a lift given an old name later is the user's
+      // own choice. The key holds how many rounds have run.
+      const roundsDone =
+        Number((await keyValueStore.getItem(libraryRenamesDoneKey)) ?? '0') ||
+        0;
+      if (roundsDone >= libraryRenameRounds) {
         return;
       }
       const names = [
@@ -302,10 +311,13 @@ export function applyStoredSessionsEffects(addEffect: AddEffectFn) {
           ),
         ),
       ];
-      for (const rename of pendingLibraryRenames(names)) {
+      for (const rename of pendingLibraryRenames(names, roundsDone)) {
         dispatch(renameExercise(rename));
       }
-      await keyValueStore.setItem(libraryRenamesDoneKey, '1');
+      await keyValueStore.setItem(
+        libraryRenamesDoneKey,
+        String(libraryRenameRounds),
+      );
     },
   );
 

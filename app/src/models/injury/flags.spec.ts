@@ -12,6 +12,7 @@ describe('isShoulderLoaded', () => {
     'Seated Barbell Military Press',
     'Floor Press',
     'Side Lateral Raise',
+    'Chest Fly (Machine)',
   ])('flags %s', (name) => {
     expect(isShoulderLoaded(name, {})).toBe(true);
   });
