@@ -423,21 +423,24 @@ function rehabInstructions(x: RehabExercise): string {
 
 /**
  * Rehab library entries an older build saved with the source on the end, with
- * it taken off. Only entries still holding the exact text that build wrote
- * change, so instructions the user rewrote stay as they are.
+ * it taken off. Matches on the exact text that build wrote, under any name, so
+ * an entry the user renamed is cleaned too and instructions the user rewrote
+ * stay as they are.
  */
 export function withoutRehabSources(
   saved: Record<string, ExerciseDescriptor>,
 ): Record<string, ExerciseDescriptor> {
-  const byName = new Map(rehabExercises.map((x) => [x.name.toLowerCase(), x]));
+  const generated = new Map(
+    rehabExercises.map((x) => [
+      `${rehabInstructions(x)} Source: ${x.source}.`,
+      rehabInstructions(x),
+    ]),
+  );
   const changed: Record<string, ExerciseDescriptor> = {};
   for (const [id, entry] of Object.entries(saved)) {
-    const x = byName.get(entry.name.toLowerCase());
-    if (
-      x &&
-      entry.instructions === `${rehabInstructions(x)} Source: ${x.source}.`
-    ) {
-      changed[id] = { ...entry, instructions: rehabInstructions(x) };
+    const cleaned = generated.get(entry.instructions);
+    if (cleaned !== undefined) {
+      changed[id] = { ...entry, instructions: cleaned };
     }
   }
   return changed;
