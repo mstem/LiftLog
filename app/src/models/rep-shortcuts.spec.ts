@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  placeholderReps,
   repShortcutCenter,
   repShortcuts,
   repsBefore,
@@ -53,5 +54,39 @@ describe('repsBefore', () => {
 
   it('is undefined for the first set', () => {
     expect(repsBefore([open, open], 0)).toBeUndefined();
+  });
+});
+
+describe('placeholderReps', () => {
+  it('shows the reps of the set just ticked above', () => {
+    expect(
+      placeholderReps({ repsAbove: 10, lastTimeReps: 12, targetReps: 8 }),
+    ).toBe(10);
+  });
+
+  it("falls back to last time's reps before any set is ticked today", () => {
+    expect(
+      placeholderReps({
+        repsAbove: undefined,
+        lastTimeReps: 12,
+        targetReps: 8,
+      }),
+    ).toBe(12);
+  });
+
+  it('falls back to the target with no history', () => {
+    expect(
+      placeholderReps({
+        repsAbove: undefined,
+        lastTimeReps: undefined,
+        targetReps: 8,
+      }),
+    ).toBe(8);
+  });
+
+  it('shows 0 when the set above was ticked at 0 reps', () => {
+    expect(
+      placeholderReps({ repsAbove: 0, lastTimeReps: 12, targetReps: 8 }),
+    ).toBe(0);
   });
 });

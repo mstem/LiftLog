@@ -9,13 +9,10 @@ import { useAppTheme, spacing, font, rounding } from '@/hooks/useAppTheme';
 import { T } from '@tolgee/react';
 import TouchableRipple from '@/components/presentation/foundation/gesture-wrappers/touchable-ripple';
 import { Weight } from '@/models/weight';
-import { repShortcutCenter } from '@/models/rep-shortcuts';
+import { placeholderReps, repShortcutCenter } from '@/models/rep-shortcuts';
 import PotentialSetAdditionalActionsDialog from '@/components/presentation/workout/weighted/potential-sets-addition-actions-dialog';
 import IconButton from '@/components/presentation/foundation/gesture-wrappers/icon-button';
-import {
-  formatPlateBreakdown,
-  getPlateBreakdown,
-} from '@/utils/plate-math';
+import { formatPlateBreakdown, getPlateBreakdown } from '@/utils/plate-math';
 
 interface PotentialSetCounterProps {
   set: PotentialSet;
@@ -49,12 +46,16 @@ export default function PotentialSetCounter(props: PotentialSetCounterProps) {
   const repCountValue = props.set?.set?.repsCompleted;
   const isComplete = repCountValue !== undefined;
   // What the REPS cell shows, and what the checkmark logs: a recorded value,
-  // else the user's pending edit, else a placeholder (last time's reps or the
-  // target). The checkmark must complete at exactly the displayed number -
-  // completing at anything else reads as the app rewriting the user's edit.
-  const placeholderReps =
-    props.previousSet?.set?.repsCompleted ?? props.maxReps;
-  const displayReps = repCountValue ?? props.pendingReps ?? placeholderReps;
+  // else the user's pending edit, else a placeholder (the set just ticked
+  // above, last time's reps, or the target). The checkmark must complete at
+  // exactly the displayed number - completing at anything else reads as the
+  // app rewriting the user's edit.
+  const cellReps = placeholderReps({
+    repsAbove: props.repsAbove,
+    lastTimeReps: props.previousSet?.set?.repsCompleted,
+    targetReps: props.maxReps,
+  });
+  const displayReps = repCountValue ?? props.pendingReps ?? cellReps;
   const isRepsPlaceholder =
     repCountValue === undefined && props.pendingReps === undefined;
 
@@ -124,10 +125,10 @@ export default function PotentialSetCounter(props: PotentialSetCounterProps) {
         backgroundColor: isComplete
           ? colors.primary + '18'
           : props.toStartNext
-          ? colors.secondaryContainer + '50'
-          : props.setIndex % 2 === 1
-          ? colors.onSurface + '0D'
-          : 'transparent',
+            ? colors.secondaryContainer + '50'
+            : props.setIndex % 2 === 1
+              ? colors.onSurface + '0D'
+              : 'transparent',
       }}
     >
       {/* SET number */}
@@ -221,9 +222,7 @@ export default function PotentialSetCounter(props: PotentialSetCounterProps) {
       <TouchableRipple
         testID="repcount"
         style={[cellStyle, { flex: 1, alignItems: 'center' }]}
-        onPress={
-          props.isReadonly ? undefined : () => setIsRepsDialogOpen(true)
-        }
+        onPress={props.isReadonly ? undefined : () => setIsRepsDialogOpen(true)}
         disabled={props.isReadonly}
       >
         <Text
@@ -231,8 +230,8 @@ export default function PotentialSetCounter(props: PotentialSetCounterProps) {
             color: isComplete
               ? colors.primary
               : isRepsPlaceholder
-              ? colors.onSurfaceVariant
-              : colors.onSurface,
+                ? colors.onSurfaceVariant
+                : colors.onSurface,
             fontWeight: isRepsPlaceholder ? '400' : '600',
             ...font['text-base'],
           }}
@@ -302,7 +301,7 @@ export default function PotentialSetCounter(props: PotentialSetCounterProps) {
         shortcutCenter={repShortcutCenter({
           ownReps: repCountValue ?? props.pendingReps,
           repsAbove: props.repsAbove,
-          cellReps: placeholderReps,
+          cellReps,
         })}
         set={props.set}
         pendingReps={props.pendingReps}
