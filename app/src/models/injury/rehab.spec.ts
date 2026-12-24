@@ -158,6 +158,22 @@ describe('rehab copy', () => {
     };
     expect(withoutRehabSources(saved)).toEqual({ a: rehabDescriptors()[0] });
   });
+
+  it('takes the source off a rehab entry the user renamed', () => {
+    const prone = rehabDescriptors().find(
+      (x) => x.name === 'Prone horizontal abduction with external rotation',
+    )!;
+    const saved = {
+      w: {
+        ...prone,
+        name: 'W Prone horizontal abduction with external rotation',
+        instructions: `${prone.instructions} Source: Cools.`,
+      },
+    };
+    expect(withoutRehabSources(saved)).toEqual({
+      w: { ...saved.w, instructions: prone.instructions },
+    });
+  });
 });
 
 describe('groupFromInput', () => {
