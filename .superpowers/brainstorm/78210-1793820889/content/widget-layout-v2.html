@@ -1,0 +1,122 @@
+<h2>Trainer widget: which balance of "next" and "this week"?</h2>
+<p class="subtitle">Each box is a 4x2 home-screen widget at phone size, with this week's real numbers (Mon 2 Nov to today). Tap one to pick it, then tell me in the terminal what is wrong with it.</p>
+
+<style>
+  .w { width: 336px; height: 176px; background: #ffffff; color: #1a1d23; border: 1px solid #d9dde3; border-radius: 12px; padding: 16px 18px; box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; display: flex; flex-direction: column; justify-content: space-between; }
+  .w .cap { font-size: 11px; letter-spacing: .04em; text-transform: uppercase; color: #6b7280; font-weight: 500; }
+  .w .next { font-size: 20px; font-weight: 600; line-height: 1.2; margin-top: 2px; }
+  .w .sub { font-size: 13px; color: #4b5563; margin-top: 2px; }
+  .w .stats { display: flex; gap: 20px; }
+  .w .stat .n { font-size: 20px; font-weight: 600; line-height: 1.1; }
+  .w .stat .n small { font-size: 12px; font-weight: 400; color: #6b7280; margin-left: 2px; }
+  .w .stat .l { font-size: 11px; color: #6b7280; margin-top: 1px; }
+  .w .accent { color: #2f5fd0; }
+  .w .days { display: flex; gap: 6px; margin-top: 6px; }
+  .w .d { width: 34px; height: 34px; border-radius: 6px; border: 1px solid #d9dde3; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 10px; color: #6b7280; line-height: 1.1; }
+  .w .d b { font-size: 11px; font-weight: 600; color: #1a1d23; }
+  .w .d.done { background: #eaf0fb; border-color: #c5d3f3; }
+  .w .d.today { border: 2px solid #2f5fd0; }
+  .w .list { display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+  .w .row { display: flex; justify-content: space-between; }
+  .w .row span:last-child { color: #4b5563; }
+  .w .split2 { display: flex; gap: 18px; height: 100%; }
+  .w .split2 > div { flex: 1; display: flex; flex-direction: column; justify-content: space-between; }
+  .w .split2 > div + div { border-left: 1px solid #e5e7eb; padding-left: 18px; }
+  .small { width: 160px; height: 176px; }
+  .card-image { background: #f4f5f7; padding: 18px; display: flex; justify-content: center; }
+  .note { font-size: 13px; color: #4b5563; margin-top: 18px; }
+</style>
+
+<div class="cards">
+
+  <div class="card" data-choice="a-next-first" onclick="toggleSelect(this)">
+    <div class="card-image">
+      <div class="w">
+        <div>
+          <div class="cap">Tomorrow</div>
+          <div class="next">Pull</div>
+          <div class="sub">Fri Base run 45 min · Sun 10K race</div>
+        </div>
+        <div class="stats">
+          <div class="stat"><div class="n">8.8<small>km</small></div><div class="l">run this week</div></div>
+          <div class="stat"><div class="n">4,342<small>kg</small></div><div class="l">lifted</div></div>
+          <div class="stat"><div class="n">135<small>min</small></div><div class="l">active</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="card-body">
+      <h3>A. Next on top, week below</h3>
+      <p>The plan is the headline, the week is three totals. Tapping the top opens LiftLog on the Workout tab; the second line is what follows, with the trainer's steps when the next session is a run.</p>
+    </div>
+  </div>
+
+  <div class="card" data-choice="b-week-first" onclick="toggleSelect(this)">
+    <div class="card-image">
+      <div class="w">
+        <div class="split2">
+          <div>
+            <div>
+              <div class="cap">This week</div>
+              <div class="stat"><div class="n">8.8<small>km</small></div><div class="l">run</div></div>
+            </div>
+            <div class="stat"><div class="n">4,342<small>kg</small></div><div class="l">lifted</div></div>
+          </div>
+          <div>
+            <div>
+              <div class="cap">Tomorrow</div>
+              <div class="next" style="font-size:17px">Pull</div>
+            </div>
+            <div class="days">
+              <div class="d done"><b>Mo</b></div>
+              <div class="d done"><b>Tu</b>P R</div>
+              <div class="d today"><b>We</b></div>
+              <div class="d"><b>Th</b></div>
+              <div class="d"><b>Fr</b></div>
+              <div class="d"><b>Sa</b></div>
+              <div class="d"><b>Su</b></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="card-body">
+      <h3>B. Week on the left, next on the right, with a day strip</h3>
+      <p>Two big totals carry the week. The strip shows which days had a session (P push, R run) so the rhythm reads at a glance, without counting what is missing. Monday is shaded only to show how a done day without a letter would look; it was empty.</p>
+    </div>
+  </div>
+
+  <div class="card" data-choice="c-log" onclick="toggleSelect(this)">
+    <div class="card-image">
+      <div class="w">
+        <div>
+          <div class="cap">This week · 8.8 km · 4,342 kg</div>
+          <div class="list" style="margin-top:6px">
+            <div class="row"><span>Tue · Push</span><span>39 sets, 4,342 kg</span></div>
+            <div class="row"><span>Tue · Base run</span><span>8.8 km, 52 min</span></div>
+            <div class="row"><span>Tue · Pilates</span><span>27 min</span></div>
+          </div>
+        </div>
+        <div>
+          <div class="cap">Tomorrow</div>
+          <div class="next" style="font-size:17px">Pull</div>
+        </div>
+      </div>
+    </div>
+    <div class="card-body">
+      <h3>C. The week as a list of what you did</h3>
+      <p>Every session so far, one line each, totals in the caption. Fills up by Sunday; on a four-session week the oldest lines scroll off.</p>
+    </div>
+  </div>
+
+</div>
+
+<div class="note">All three come in a 2x2 size too, which keeps only the next session and one total (kilometers run until the run is done, then kilograms lifted).</div>
+<div class="card-image" style="margin-top:8px; justify-content:flex-start">
+  <div class="w small">
+    <div>
+      <div class="cap">Tomorrow</div>
+      <div class="next" style="font-size:17px">Pull</div>
+    </div>
+    <div class="stat"><div class="n">8.8<small>km</small></div><div class="l">run this week</div></div>
+  </div>
+</div>
